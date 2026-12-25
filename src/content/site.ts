@@ -55,11 +55,52 @@ export interface Project {
   stack: string[];
   stats: { label: string; value: string }[];
   link?: string;
-  /** Two colours for the project's tile and banner. */
+  /** The ground its picture is drawn on, and an accent. */
   art: [string, string];
 }
 
 export const PROJECTS: Project[] = [
+  {
+    id: "blunder",
+    title: "Blunder Guard",
+    kind: "Personal project",
+    summary: "A chess trainer whose bots blunder the way real people do.",
+    points: [
+      "Next.js trainer with 400 to 2000 Elo Stockfish bots running in a Web Worker.",
+      "Weighted multi-line move sampling makes low-rated bots miss tactics like humans.",
+      "An LLM blunder coach grounded in Stockfish evals, swappable across Ollama, Claude and Gemini.",
+      "Explanations cached in IndexedDB and a 200-entry server LRU, capped at 20 LLM calls per session.",
+      "50,000 Lichess puzzles with Elo-matched spaced repetition, covered by unit and Playwright tests.",
+    ],
+    stack: ["TypeScript", "Next.js", "React", "Stockfish", "Prisma", "Playwright"],
+    stats: [
+      { label: "Bot range", value: "400–2000 Elo" },
+      { label: "Puzzles", value: "50,000" },
+      { label: "LLM cap", value: "20 / session" },
+    ],
+    link: "https://github.com/manasds06/blunder-guard",
+    art: ["#dfdbd8", "#5b7cfa"],
+  },
+  {
+    id: "genestate",
+    title: "GenEstate AI Platform",
+    kind: "Personal project",
+    summary: "One property in, a full set of listing copy and staged photos out.",
+    points: [
+      "FastAPI REST API with RAG grounding Gemini output in PostgreSQL (pgvector) with HNSW search.",
+      "Generates MLS listings, Instagram captions and cold-email copy from a single property input.",
+      "Bank of Canada, CREA and TRREB scrapers with per-source TTLs, in a Dockerized backend.",
+      "AI virtual staging: Gemini Vision detects the room type, then restages photos in 10 styles.",
+    ],
+    stack: ["Python", "FastAPI", "Gemini", "Supabase", "pgvector", "Docker"],
+    stats: [
+      { label: "Staging styles", value: "10" },
+      { label: "Data sources", value: "3 scrapers" },
+      { label: "Search", value: "HNSW" },
+    ],
+    link: "https://github.com/manasds06/GenEstate",
+    art: ["#55585a", "#e86fb0"],
+  },
   {
     id: "clarity",
     title: "Clarity",
@@ -99,47 +140,6 @@ export const PROJECTS: Project[] = [
     ],
     link: "https://github.com/manasds06/avenue2learn_mcp",
     art: ["#0b7a75", "#36c5b0"],
-  },
-  {
-    id: "blunder",
-    title: "Blunder Guard",
-    kind: "Personal project",
-    summary: "A chess trainer whose bots blunder the way real people do.",
-    points: [
-      "Next.js trainer with 400 to 2000 Elo Stockfish bots running in a Web Worker.",
-      "Weighted multi-line move sampling makes low-rated bots miss tactics like humans.",
-      "An LLM blunder coach grounded in Stockfish evals, swappable across Ollama, Claude and Gemini.",
-      "Explanations cached in IndexedDB and a 200-entry server LRU, capped at 20 LLM calls per session.",
-      "50,000 Lichess puzzles with Elo-matched spaced repetition, covered by unit and Playwright tests.",
-    ],
-    stack: ["TypeScript", "Next.js", "React", "Stockfish", "Prisma", "Playwright"],
-    stats: [
-      { label: "Bot range", value: "400–2000 Elo" },
-      { label: "Puzzles", value: "50,000" },
-      { label: "LLM cap", value: "20 / session" },
-    ],
-    link: "https://github.com/manasds06/blunder-guard",
-    art: ["#2a3fa8", "#5b7cfa"],
-  },
-  {
-    id: "genestate",
-    title: "GenEstate AI Platform",
-    kind: "Personal project",
-    summary: "One property in, a full set of listing copy and staged photos out.",
-    points: [
-      "FastAPI REST API with RAG grounding Gemini output in PostgreSQL (pgvector) with HNSW search.",
-      "Generates MLS listings, Instagram captions and cold-email copy from a single property input.",
-      "Bank of Canada, CREA and TRREB scrapers with per-source TTLs, in a Dockerized backend.",
-      "AI virtual staging: Gemini Vision detects the room type, then restages photos in 10 styles.",
-    ],
-    stack: ["Python", "FastAPI", "Gemini", "Supabase", "pgvector", "Docker"],
-    stats: [
-      { label: "Staging styles", value: "10" },
-      { label: "Data sources", value: "3 scrapers" },
-      { label: "Search", value: "HNSW" },
-    ],
-    link: "https://github.com/manasds06/GenEstate",
-    art: ["#a23b72", "#e86fb0"],
   },
   {
     id: "outreach",

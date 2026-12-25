@@ -223,6 +223,8 @@ body {
   padding: 16px 0 14px;
   margin-bottom: clamp(10px, 2vh, 22px);
   background: #ececec;
+  /* covers the hairline of whatever scrolls behind its edges */
+  box-shadow: 0 0 0 2px #ececec;
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -310,23 +312,198 @@ body {
   align-self: start;
 }
 .tile-art {
-  display: flex;
-  align-items: center;
-  height: clamp(130px, 25vh, 250px);
+  position: relative;
+  height: clamp(130px, 22vh, 215px);
   overflow: hidden;
   border-radius: 6px;
-  container-type: inline-size;
+  /* everything drawn inside is sized from the picture, tile or banner */
+  container-type: size;
   transition: transform 260ms var(--ease-out);
 }
-.tile-art span {
-  font-weight: 800;
-  /* as big as the whole word fits, never cropped */
-  font-size: min(4.6rem, calc(92cqi / (var(--chars) * 0.7)));
-  line-height: 0.8;
-  letter-spacing: -0.05em;
+/* the two with real pictures lead, and get the height for it */
+.tile:nth-child(-n + 2) .tile-art {
+  height: clamp(180px, 31vh, 310px);
+}
+.tile-art[data-big="true"] {
+  height: clamp(220px, 52vh, 500px);
+}
+.tile-art[data-big="true"][data-drawn="true"] {
+  height: clamp(190px, 34vh, 320px);
+}
+.tile-art img {
+  object-fit: cover;
+}
+.game-frame {
+  object-position: 50% 0;
+  transition: opacity 420ms ease;
+}
+
+/* pictures to flip between, under the large one */
+.shots {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.shots button {
+  position: relative;
+  width: 104px;
+  height: 65px;
+  overflow: hidden;
+  border-radius: 5px;
+  opacity: 0.6;
+  transition: opacity 180ms;
+}
+.shots button:hover {
+  opacity: 1;
+}
+.shots button[aria-pressed="true"] {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px #ececec,
+    0 0 0 4px var(--ring);
+}
+.shots img {
+  object-fit: cover;
+}
+
+/* before and after: the staged room is uncovered from the right */
+.room {
+  --cut: 50%;
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+}
+.room img {
+  object-position: 50% 62%;
+}
+.room-staged {
+  clip-path: inset(0 0 0 var(--cut));
+}
+.room-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+}
+.room-line::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+.room input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.room:has(input:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.triage,
+.answer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5cqh;
+  padding: 0 7cqw;
+  color: #fff;
+}
+.triage p {
+  display: flex;
+  align-items: center;
+  height: 20cqh;
+  padding: 0 3cqw;
+  border-radius: 4px;
+  background: var(--accent);
+  font: 700 min(13cqh, 6cqw) / 1 var(--font-display), Georgia, serif;
   white-space: nowrap;
-  text-transform: uppercase;
-  margin-left: 4cqi;
+}
+.triage p:first-child {
+  height: auto;
+  padding: 0;
+  background: none;
+  font: 600 max(13px, min(6cqh, 4cqw)) / 1.2 var(--font-body), sans-serif;
+}
+.triage p:last-child {
+  width: 33.4%;
+  background: #fff;
+  color: #33415c;
+}
+
+.answer {
+  background: #0b5f5b;
+  font-size: clamp(13px, min(7cqh, 4.4cqw), 20px);
+  line-height: 1.35;
+}
+.answer small {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 12px;
+}
+.answer p {
+  max-width: 86%;
+  padding: 0.5em 0.8em;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.answer p:first-of-type {
+  align-self: flex-end;
+  background: var(--accent);
+}
+.answer p:last-of-type {
+  align-self: flex-start;
+}
+.answer b {
+  display: block;
+  margin-top: 0.2em;
+  font-size: max(12px, 0.82em);
+  font-weight: 600;
+  color: #0b5f5b;
+}
+
+.flow {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6cqw;
+  background: #235f31;
+  color: #fff;
+}
+.flow p {
+  font-size: clamp(12px, min(6cqh, 3.6cqw), 18px);
+  line-height: 1.3;
+  text-align: center;
+}
+.flow b {
+  display: block;
+  margin: 0.15em 0;
+  font: 700 min(17cqh, 8cqw) / 1.1 var(--font-display), Georgia, serif;
+}
+.flow i {
+  flex: 1;
+  height: 2px;
+  margin: 0 2.5cqw;
+  background: var(--accent);
 }
 .tile:active .tile-art {
   transform: scale(0.97);
@@ -366,14 +543,17 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 22px;
   }
-  .tile {
-    grid-column: span 1;
-  }
-  .tile:first-child {
+  .tile:nth-child(n) {
     grid-column: span 2;
   }
-  .tile-art {
-    height: 128px;
+  .tile .tile-art {
+    height: 170px;
+  }
+  .tile:nth-child(-n + 2) .tile-art {
+    height: 220px;
+  }
+  .tile-art[data-big="true"] {
+    height: 250px;
   }
 }
 
@@ -412,7 +592,8 @@ body {
     transition: none;
   }
   .cursor,
-  .dot {
+  .dot,
+  .game-frame {
     transition: none;
   }
 }

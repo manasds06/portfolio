@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Token } from "@/blob/sim";
 import { ABOUT, EXPERIENCE, PROJECTS, SITE, SKILLS, type Project } from "@/content/site";
 import { genie } from "./genie";
-import { Decode, PixelReveal } from "./Decode";
+import { Decode } from "./Decode";
+import ProjectArt from "./ProjectArt";
 
 /**
  * Windows that open over the swollen blob. Every kind of card has its own
@@ -34,8 +35,8 @@ const SHAPES: Record<string, Shape> = {
   "job:2": { w: "min(520px, 44vw)", h: "auto", x: "46vw", y: "17vh", r: "36px 10px 36px 10px" },
   "project:clarity": { w: "min(900px, 70vw)", h: "auto", x: "22vw", y: "12vh", r: "10px" },
   "project:a2l": { w: "min(560px, 46vw)", h: "auto", x: "12vw", y: "9vh", r: "10px" },
-  "project:blunder": { w: "min(720px, 60vw)", h: "auto", x: "calc(50vw - min(360px, 30vw))", y: "10vh", r: "26px" },
-  "project:genestate": { w: "min(1000px, 80vw)", h: "auto", x: "10vw", y: "16vh", r: "10px" },
+  "project:blunder": { w: "min(900px, 74vw)", h: "auto", x: "calc(50vw - min(450px, 37vw))", y: "8vh", r: "26px" },
+  "project:genestate": { w: "min(1000px, 80vw)", h: "auto", x: "10vw", y: "9vh", r: "10px" },
   "project:outreach": { w: "min(540px, 46vw)", h: "auto", x: "48vw", y: "15vh", r: "10px 44px 10px 10px" },
 };
 
@@ -182,6 +183,7 @@ const SPANS = [7, 5, 4, 4, 4];
 
 function ProjectsCard({ push }: { push: Push }) {
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [lit, setLit] = useState<string | null>(null);
   return (
     <div>
       <div className="mb-5 flex gap-1.5 text-sm font-semibold">
@@ -203,11 +205,13 @@ function ProjectsCard({ push }: { push: Push }) {
               className="tile text-left"
               style={{ "--span": SPANS[i % SPANS.length] } as React.CSSProperties}
               onClick={(e) => push(`project:${p.id}`, e)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setLit(p.id)}
+              onPointerLeave={() => setLit(null)}
+              onFocus={(e) => e.currentTarget.matches(":focus-visible") && setLit(p.id)}
+              onBlur={() => setLit(null)}
+              aria-label={`${p.title}, ${p.kind}`}
             >
-              <span className="tile-art relative" style={{ background: p.art[0], color: p.art[1] }} aria-hidden="true">
-                <span style={{ "--chars": p.title.split(" ")[0].length } as React.CSSProperties}>{p.title.split(" ")[0]}</span>
-                <PixelReveal color={p.art[0]} delay={420 + i * 70} />
-              </span>
+              <ProjectArt p={p} lit={lit === p.id} delay={420 + i * 70} />
               <span className="mt-2 block text-sm font-semibold leading-tight">
                 <Decode text={p.title} delay={460 + i * 70} />
               </span>
@@ -241,7 +245,7 @@ function ProjectCard({ p, push }: { p: Project; push: Push }) {
   const job = EXPERIENCE.findIndex((e) => p.kind.startsWith(e.org));
   return (
     <div>
-      <p className="serif max-w-[46ch] text-[1.35rem] leading-snug sm:text-2xl">
+      <p className="serif max-w-[46ch] text-balance text-[1.35rem] leading-snug sm:text-2xl">
         <Decode text={p.summary} delay={80} duration={340} />
         {job >= 0 && (
           <>
@@ -254,9 +258,8 @@ function ProjectCard({ p, push }: { p: Project; push: Push }) {
           </>
         )}
       </p>
-      <div className="tile-art relative mt-6" style={{ background: p.art[0], color: p.art[1] }} aria-hidden="true">
-        <span style={{ "--chars": p.title.length } as React.CSSProperties}>{p.title}</span>
-        <PixelReveal color={p.art[0]} delay={120} cell={14} duration={700} />
+      <div className="mt-6">
+        <ProjectArt p={p} big delay={120} />
       </div>
       <div className="mt-6">
         <Numbers stats={p.stats} delay={260} />

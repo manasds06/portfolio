@@ -42,7 +42,8 @@ export function genie(el: HTMLElement, opts: { duration?: number; targetX?: numb
   // up as seams, and all together they take too long to draw.
   const flat = el.cloneNode(true) as HTMLElement;
   for (const a of ["id", "role", "tabindex"]) flat.removeAttribute(a);
-  flat.querySelectorAll("canvas").forEach((c) => c.remove());
+  // (pictures hidden behind another are dropped too: every strip would carry them)
+  flat.querySelectorAll("canvas, [data-covered='true']").forEach((c) => c.remove());
   for (const c of [flat, ...flat.querySelectorAll<HTMLElement>("*")]) {
     if (!c.style) continue;
     c.style.animation = c.style.transition = "none";
