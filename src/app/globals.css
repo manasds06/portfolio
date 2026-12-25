@@ -107,9 +107,9 @@ body {
 
 .sentence {
   font-family: var(--font-display), "Century Schoolbook", Georgia, serif;
-  font-size: clamp(1.15rem, 0.9rem + 1vw, 1.6rem);
-  line-height: 1.5;
-  letter-spacing: 0.005em;
+  font-size: clamp(1.45rem, 1rem + 1.35vw, 2.3rem);
+  line-height: 1.4;
+  letter-spacing: -0.005em;
   text-wrap: balance;
 }
 .word {
@@ -119,11 +119,14 @@ body {
   white-space: nowrap;
   touch-action: manipulation;
 }
+.word .after {
+  margin-left: -0.3em;
+}
 .dot {
   position: relative;
   display: inline-block;
-  width: 0.62em;
-  height: 0.62em;
+  width: 0.54em;
+  height: 0.54em;
   border-radius: 50%;
   background: #fff;
   transform: translateY(-0.02em);
@@ -214,11 +217,11 @@ body {
   top: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 14px 0 12px;
-  margin-bottom: 6px;
+  gap: 14px;
+  padding: 16px 0 14px;
+  margin-bottom: clamp(10px, 2vh, 22px);
   background: #ececec;
   font-size: 0.875rem;
   font-weight: 600;
@@ -273,34 +276,57 @@ body {
   background: var(--ink);
 }
 
-/* project tiles: pinned unevenly across a 12-column sheet */
+/* the figures a card leads with */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+}
+.numbers > div {
+  flex: 1 0 auto;
+}
+.numbers dd {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.numbers dt {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--color-dim);
+}
+
+/* project tiles: two wide, three narrow, filling a 12-column sheet */
 .tiles {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: 12px;
-  row-gap: clamp(28px, 5vh, 56px);
-  padding-bottom: 12px;
+  row-gap: clamp(24px, 4vh, 40px);
 }
 .tile {
-  grid-column: var(--col);
-  grid-row: var(--row);
+  grid-column: span var(--span);
+  align-self: start;
 }
 .tile-art {
   display: flex;
   align-items: center;
-  aspect-ratio: 16 / 9;
+  height: clamp(130px, 25vh, 250px);
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 6px;
+  container-type: inline-size;
   transition: transform 260ms var(--ease-out);
 }
 .tile-art span {
   font-weight: 800;
-  font-size: clamp(2.4rem, 5.2vw, 4.6rem);
+  /* as big as the whole word fits, never cropped */
+  font-size: min(4.6rem, calc(92cqi / (var(--chars) * 0.7)));
   line-height: 0.8;
   letter-spacing: -0.05em;
   white-space: nowrap;
   text-transform: uppercase;
-  margin-left: -0.04em;
+  margin-left: 4cqi;
 }
 .tile:active .tile-art {
   transform: scale(0.97);
@@ -341,8 +367,13 @@ body {
     row-gap: 22px;
   }
   .tile {
-    grid-column: auto;
-    grid-row: auto;
+    grid-column: span 1;
+  }
+  .tile:first-child {
+    grid-column: span 2;
+  }
+  .tile-art {
+    height: 128px;
   }
 }
 

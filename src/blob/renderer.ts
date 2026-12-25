@@ -1,10 +1,17 @@
 import { MAX_PIECES, type CutEvent, type Sim } from "./sim";
 
 /**
- * Draws the pieces as one smooth-unioned solid, ray-marched in a fragment
- * shader with an orthographic camera. The cursor is the light. Everything
- * the shader receives is in CSS pixels, y down, matching the simulation.
+ * Draws the pieces as one soft solid, ray-marched in a fragment shader with
+ * an orthographic camera. The cursor is the light. Everything the shader
+ * receives is in CSS pixels, y down, matching the simulation.
+ *
+ * The pieces travel in one uniform buffer. Every pixel first picks out the
+ * few pieces that can reach it and marches only those.
  */
+
+/** buffer rows of MAX_PIECES vec4s: ball, stretch, face, face, lean, then the bonds four to a vec4 */
+const BOND_ROW = 5;
+const ROWS = BOND_ROW + MAX_PIECES / 4;
 
 const VERT = `#version 300 es
 in vec2 a;
@@ -13,18 +20,25 @@ void main() { gl_Position = vec4(a, 0.0, 1.0); }`;
 const FRAG = `#version 300 es
 precision highp float;
 #define MAX ${MAX_PIECES}
+#define NEAR 10
 #define MAXSEG 40
 uniform vec2 u_res;
 uniform float u_dpr;
 uniform float u_time;
 uniform float u_spin;       // radians turned so far
 uniform int u_count;
-uniform vec3 u_ball[MAX];  // x, y, radius
-uniform float u_k;         // smooth-union softness
+layout(std140) uniform Pieces {
+  vec4 u_ball[MAX];   // centre x, y, radius, softness of the first face's edge
+  vec4 u_shape[MAX];  // the 2x2 that undoes the stretch (xx, xy, yy), softness of the second
+  vec4 u_faceA[MAX];  // outward normal and distance of each flat face
+  vec4 u_faceB[MAX];
+  vec4 u_lean[MAX];   // unit direction toward the cursor, bulge
+  vec4 u_bond[MAX * MAX / 4]; // how freely each pair may flow together
+};
+uniform float u_k;         // how far apart two surfaces start to flow together
 uniform float u_zmax;
 uniform vec3 u_light;      // direction to the lamp
 uniform float u_open;      // 1 once a piece has swollen to fill the screen
-uniform vec4 u_lean[MAX];  // per piece: unit direction toward the cursor (xyz), bulge (w)
 uniform vec3 u_mouse;      // cursor x, y, and how present it is (0..1)
 uniform vec4 u_flareA;     // the last cut line: ax, ay, bx, by
 uniform float u_flareS;    // and how bright it still flares (0..1)
@@ -32,6 +46,8 @@ uniform vec4 u_seg[MAXSEG]; // the initials: rounded strokes from (x, y) to (z, 
 uniform int u_segCount;
 uniform float u_segR;       // their half-thickness
 uniform float u_form;       // 0 = pieces, 1 = the crisp letters
+uniform vec4 u_read;        // the sentence lying over the blob: centre, half size
+uniform float u_readOn;
 out vec4 outColor;
 
 // the dot field behind the blob: faint pips that wake near the cursor and flare along a cut
@@ -78,25 +94,83 @@ float map(vec3 p) {
   return u_form > 0.001 ? mix(b, letters(p), u_form) : b;
 }
 
-float pieces(vec3 p) {
-  // log-sum-exp smooth minimum over every sphere, kept finite for huge radii
-  float d[MAX];
-  float m = 1e6;
-  for (int i = 0; i < MAX; i++) {
-    if (i >= u_count) break;
-    vec3 q = p - vec3(u_ball[i].xy, 0.0);
-    float lq = length(q);
+// the pieces within reach of this pixel
+int gN = 0;
+int gId[NEAR];
+bool gApart = false; // true when any pair here was cut too recently to flow together
+
+float bond(int i, int j) {
+  return u_bond[(j / 4) * MAX + i][j % 4];
+}
+
+float smax(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return max(a, b) + h * h * k * 0.25;
+}
+
+vec3 unstretch(int i, vec3 q) {
+  vec4 m = u_shape[i];
+  return vec3(m.x * q.x + m.y * q.y, m.y * q.x + m.z * q.y, q.z);
+}
+
+float piece(int i, vec3 p) {
+  vec3 q = p - vec3(u_ball[i].xy, 0.0);
+  vec3 u = unstretch(i, q);
+  float k0 = max(length(u), 1e-3);
+  // distance to a stretched ball, exact where it matters: at the surface
+  float d = (k0 - u_ball[i].z) * k0 / max(length(unstretch(i, u)), 1e-3);
+  if (u_lean[i].w > 0.01) {
     // the side facing the cursor swells a little, as if the blob were looking at you
-    float lean = u_lean[i].w * pow(max(0.0, dot(q / max(lq, 1e-3), u_lean[i].xyz)), 3.0);
-    d[i] = lq - u_ball[i].z - lean;
+    float c = max(0.0, dot(u, u_lean[i].xyz) / k0);
+    d -= u_lean[i].w * c * c * c;
+  }
+  if (u_ball[i].w > 0.0) d = smax(d, dot(q, u_faceA[i].xyz) - u_faceA[i].w, u_ball[i].w);
+  if (u_shape[i].w > 0.0) d = smax(d, dot(q, u_faceB[i].xyz) - u_faceB[i].w, u_shape[i].w);
+  return d;
+}
+
+float pieces(vec3 p) {
+  if (gN == 0) return 1e5;
+  if (gN == 1) return piece(gId[0], p);
+  float d[NEAR];
+  float m = 1e6;
+  for (int i = 0; i < gN; i++) {
+    d[i] = piece(gId[i], p);
     m = min(m, d[i]);
   }
+  float k = u_k;
   float s = 0.0;
-  for (int i = 0; i < MAX; i++) {
-    if (i >= u_count) break;
-    s += exp(-(d[i] - m) / u_k);
+  if (gApart) {
+    // how freely the surfaces meeting right here may flow together
+    float num = 0.0, den = 1e-9;
+    for (int i = 0; i < gN; i++)
+      for (int j = i + 1; j < gN; j++) {
+        float w = exp(-(d[i] + d[j] - 2.0 * m) / u_k);
+        num += w * bond(gId[i], gId[j]);
+        den += w;
+      }
+    k *= clamp(num / den, 0.03, 1.0);
   }
-  return m - u_k * log(s);
+  for (int i = 0; i < gN; i++) s += exp(-(d[i] - m) / k);
+  return m - k * log(s);
+}
+
+// Pick out the pieces that can touch this pixel. Returns how close the nearest comes.
+float gather(vec2 px) {
+  float near = 1e6;
+  for (int i = 0; i < MAX; i++) {
+    if (i >= u_count || gN >= NEAR) break;
+    vec4 shape = u_shape[i];
+    // furthest the stretch can throw the surface: the inverse of its tightest axis
+    float mid = (shape.x + shape.z) * 0.5;
+    float grow = 1.0 / max(mid - length(vec2((shape.x - shape.z) * 0.5, shape.y)), 0.2);
+    float reach = length(px - u_ball[i].xy) - max(u_ball[i].z, 0.0) * grow - u_lean[i].w;
+    near = min(near, reach);
+    if (reach > u_k * 5.0) continue;
+    for (int j = 0; j < gN; j++) if (bond(gId[j], i) < 1.0) gApart = true;
+    gId[gN++] = i;
+  }
+  return near;
 }
 
 vec3 normalAt(vec3 p) {
@@ -125,17 +199,16 @@ float noise(vec3 p) {
 // texture is painted on the ball and travels with it as it spins.
 vec3 surfaceCoord(vec3 p) {
   vec3 acc = vec3(0.0);
-  float wsum = 0.0;
+  float wsum = 1e-6;
   float m = 1e6;
-  for (int i = 0; i < MAX; i++) {
-    if (i >= u_count) break;
-    m = min(m, length(p - vec3(u_ball[i].xy, 0.0)) - u_ball[i].z);
+  float d[NEAR];
+  for (int i = 0; i < gN; i++) {
+    d[i] = piece(gId[i], p);
+    m = min(m, d[i]);
   }
-  for (int i = 0; i < MAX; i++) {
-    if (i >= u_count) break;
-    vec3 q = p - vec3(u_ball[i].xy, 0.0);
-    float w = exp(-(length(q) - u_ball[i].z - m) / u_k);
-    acc += q * w;
+  for (int i = 0; i < gN; i++) {
+    float w = exp(-(d[i] - m) / u_k);
+    acc += unstretch(gId[i], p - vec3(u_ball[gId[i]].xy, 0.0)) * w;
     wsum += w;
   }
   // turn about the upright axis so the near face travels left to right
@@ -154,12 +227,8 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_dpr;
   float grain = hash(gl_FragCoord.xy + fract(u_time) * 517.0) - 0.5;
 
-  // cheap reject: nothing to march far outside every sphere
-  float near = 1e6;
-  for (int i = 0; i < MAX; i++) {
-    if (i >= u_count) break;
-    near = min(near, length(px - u_ball[i].xy) - u_ball[i].z - u_k * 3.0);
-  }
+  // cheap reject: nothing to march far outside every piece
+  float near = gather(px) - u_k * 1.5;
   if (u_form > 0.001) near = min(near, letters(vec3(px, 0.0)) - 2.0);
   vec3 bg = field(px);
   if (near > 2.0) { outColor = vec4(bg, 1.0); return; }
@@ -169,12 +238,12 @@ void main() {
   float minD = 1e6;
   vec3 closest = ro;
   bool hit = false;
-  for (int i = 0; i < 36; i++) {
+  for (int i = 0; i < 44; i++) {
     vec3 p = ro - vec3(0.0, 0.0, t);
     float d = map(p);
     if (d < minD) { minD = d; closest = p; }
     if (d < 0.25) { hit = true; closest = p; break; }
-    t += d * 0.92;
+    t += d * 0.9;
     if (t > u_zmax * 2.0) break;
   }
 
@@ -195,13 +264,17 @@ void main() {
   float shade = 0.01 + lit * 0.66 * (1.0 + tex);
   shade += grain * (0.05 + shade * 0.16);
 
-  // filling the screen, the surface dims so the cards on top can lead
+  // the sentence casts a soft shade, so its letters read even on the lit side
+  float rd = max(abs(px.y - u_read.y) - u_read.w, 0.0) / (u_read.w + 110.0);
+  shade *= 1.0 - u_readOn / (1.0 + rd * rd * 2.0);
+
   // a purple bounce light on the shadow side, as if a neon wall stood just
   // out of frame: strongest where the lamp doesn't reach, and along the rim
   vec3 surf = vec3(shade);
   float away = smoothstep(0.15, -0.7, diff);
   float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
   surf += vec3(0.42, 0.12, 0.85) * (away * 0.07 + rim * away * 0.22) * (1.0 + tex * 0.6);
+  // filling the screen, the surface dims so the cards on top can lead
   vec3 col = surf * mix(1.0, 0.5, u_open) * cover + bg * (1.0 - cover);
   outColor = vec4(max(col, 0.0), 1.0);
 }`;
@@ -210,8 +283,15 @@ export class Renderer {
   private gl: WebGL2RenderingContext;
   private prog: WebGLProgram;
   private u: Record<string, WebGLUniformLocation | null> = {};
-  private ball = new Float32Array(MAX_PIECES * 3);
-  private lean = new Float32Array(MAX_PIECES * 4);
+  private data = new Float32Array(MAX_PIECES * ROWS * 4);
+  private buf: WebGLBuffer;
+  /** where the sentence lies over the blob, and how much to shade it (0..1) */
+  read = { x: 0, y: 0, w: 0, h: 0, on: 0 };
+  private readOn = 0;
+  /** resolution, lowered step by step if this machine can't keep up */
+  private scale = 1;
+  private pace = { sum: 0, n: 0, before: 0, settled: false };
+  private size: [number, number] = [1, 1];
   private seg = new Float32Array(40 * 4);
   /** a lazier copy of the cursor that the blob "watches" */
   private mx = 0;
@@ -251,14 +331,47 @@ export class Renderer {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    for (const name of ["u_res", "u_dpr", "u_time", "u_spin", "u_count", "u_ball", "u_k", "u_zmax", "u_light", "u_open", "u_lean", "u_mouse", "u_flareA", "u_flareS", "u_seg", "u_segCount", "u_segR", "u_form"]) {
+    for (const name of ["u_res", "u_dpr", "u_time", "u_spin", "u_count", "u_read", "u_readOn", "u_k", "u_zmax", "u_light", "u_open", "u_mouse", "u_flareA", "u_flareS", "u_seg", "u_segCount", "u_segR", "u_form"]) {
       this.u[name] = gl.getUniformLocation(prog, name);
     }
+
+    this.buf = gl.createBuffer()!;
+    gl.bindBuffer(gl.UNIFORM_BUFFER, this.buf);
+    gl.bufferData(gl.UNIFORM_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.buf);
+    gl.uniformBlockBinding(prog, gl.getUniformBlockIndex(prog, "Pieces"), 0);
+  }
+
+  /**
+   * Watch the frame times. When a run of frames averages slower than 50 a
+   * second, render fewer pixels; if that didn't help, the pixels weren't the
+   * problem, so put them back and stop.
+   */
+  private keepUp(dt: number) {
+    const p = this.pace;
+    // a hidden or stalled tab says nothing about the machine
+    if (p.settled || dt > 0.12 || dt <= 0) return;
+    p.sum += dt;
+    if (++p.n < 50) return;
+    const avg = p.sum / p.n;
+    p.sum = p.n = 0;
+    if (p.before && avg > p.before * 0.93) {
+      this.scale = Math.min(1, this.scale / 0.8);
+      p.settled = true;
+    } else if (avg > 1 / 50 && this.scale > 0.55) {
+      p.before = avg;
+      this.scale *= 0.8;
+    } else {
+      p.before = 0;
+      return;
+    }
+    this.resize(...this.size);
   }
 
   resize(w: number, h: number) {
     // the grain hides the softness, so render well under retina to stay smooth
-    this.dpr = Math.min(window.devicePixelRatio || 1, w * h > 1_300_000 ? 1.1 : 1.4);
+    this.size = [w, h];
+    this.dpr = Math.min(window.devicePixelRatio || 1, w * h > 1_300_000 ? 1.1 : 1.4) * this.scale;
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -270,6 +383,7 @@ export class Renderer {
 
   draw(sim: Sim, dt: number) {
     const gl = this.gl;
+    this.keepUp(dt);
     const c = sim.cursor;
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
 
@@ -294,28 +408,54 @@ export class Renderer {
     this.mOn += (present - this.mOn) * ease(present ? 5 : 2.5);
     this.flareS *= Math.exp(-2.4 * dt);
 
+    this.readOn += (this.read.on - this.readOn) * ease(6);
+
     let zmax = 10;
-    let count = 0;
-    for (const p of sim.pieces) {
-      if (p.r < 0.5 || count >= MAX_PIECES) continue;
-      this.ball[count * 3] = p.x;
-      this.ball[count * 3 + 1] = p.y;
-      this.ball[count * 3 + 2] = p.r;
+    const D = this.data;
+    const at = (row: number, i: number) => (row * MAX_PIECES + i) * 4;
+    const shown = sim.pieces.slice(0, MAX_PIECES);
+    const count = shown.length;
+    shown.forEach((p, i) => {
+      const x = p.x + p.ox;
+      const y = p.y + p.oy;
+      const r = p.r - p.sunk;
+      const reach = Math.max(r, 1);
+
       // lean toward the cursor: strongest when it is near, nothing far away
-      const vx = this.mx - p.x;
-      const vy = this.my - p.y;
+      const vx = this.mx - x;
+      const vy = this.my - y;
       const dist = Math.hypot(vx, vy);
-      const near = 1 - Math.min(1, Math.max(0, (dist - p.r * 0.9) / (p.r * 2.6)));
-      const centred = Math.min(1, dist / (p.r * 0.35 + 1));
-      const amount = sim.calm ? 0 : p.r * 0.11 * near * near * centred * this.mOn;
-      const dn = Math.hypot(vx, vy, p.r * 0.5) || 1;
-      this.lean[count * 4] = vx / dn;
-      this.lean[count * 4 + 1] = vy / dn;
-      this.lean[count * 4 + 2] = (p.r * 0.5) / dn;
-      this.lean[count * 4 + 3] = amount;
-      zmax = Math.max(zmax, p.r * 1.25 + sim.k * 3);
-      count++;
-    }
+      const near = 1 - Math.min(1, Math.max(0, (dist - reach * 0.9) / (reach * 2.6)));
+      const centred = Math.min(1, dist / (reach * 0.35 + 1));
+      const amount = sim.calm || p.vol <= 0 ? 0 : reach * 0.11 * near * near * centred * this.mOn;
+      const dn = Math.hypot(vx, vy, reach * 0.5) || 1;
+      // eased on the piece itself, so the halves of a cut inherit the bulge they had
+      const k = ease(9);
+      p.lean[0] += ((vx / dn) * amount - p.lean[0]) * k;
+      p.lean[1] += ((vy / dn) * amount - p.lean[1]) * k;
+      p.lean[2] += (((reach * 0.5) / dn) * amount - p.lean[2]) * k;
+      const bulge = Math.hypot(...p.lean);
+      const bn = bulge || 1;
+
+      // the matrix that undoes the stretch: exp(-[[a, b], [b, -a]])
+      const m = Math.hypot(p.a, p.b);
+      const ch = Math.cosh(m);
+      const sh = m > 1e-6 ? -Math.sinh(m) / m : -1;
+      // a fresh face has a crisp edge; it softens as it swells, then flattens away
+      const edge = p.faces.map((f) => p.r * (0.02 + 1.1 * Math.max(0, f.t - f.t0) * Math.max(0, 1 - f.t)));
+      D.set([x, y, r, edge[0] ?? 0], at(0, i));
+      D.set([ch + sh * p.a, sh * p.b, ch - sh * p.a, edge[1] ?? 0], at(1, i));
+      for (let f = 0; f < 2; f++) {
+        const c = p.faces[f];
+        D.set(c ? [c.nx, c.ny, c.nz, c.t * p.r] : [0, 0, 0, 0], at(2 + f, i));
+      }
+      D.set([p.lean[0] / bn, p.lean[1] / bn, p.lean[2] / bn, bulge], at(4, i));
+      shown.forEach((q, j) => {
+        D[at(BOND_ROW + (j >> 2), i) + (j & 3)] = i === j ? 1 : sim.bond(p, q);
+      });
+      zmax = Math.max(zmax, reach * 1.2 + sim.k * 3);
+    });
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, D);
 
     gl.uniform2f(this.u.u_res, this.canvas.width, this.canvas.height);
     gl.uniform1f(this.u.u_dpr, this.dpr);
@@ -323,7 +463,6 @@ export class Renderer {
     // one clockwise turn every 40 seconds; still when motion is reduced
     gl.uniform1f(this.u.u_spin, sim.calm ? 0 : sim.time * ((Math.PI * 2) / 40));
     gl.uniform1i(this.u.u_count, count);
-    gl.uniform3fv(this.u.u_ball, this.ball);
     gl.uniform1f(this.u.u_k, sim.k);
     gl.uniform1f(this.u.u_zmax, zmax);
     // the lamp is far away, in whatever direction the cursor is from the middle
@@ -338,7 +477,6 @@ export class Renderer {
     const ln = Math.hypot(ldx, ldy, 0.8);
     gl.uniform3f(this.u.u_light, ldx / ln, ldy / ln, 0.8 / ln);
     gl.uniform1f(this.u.u_open, this.open);
-    gl.uniform4fv(this.u.u_lean, this.lean);
     gl.uniform3f(this.u.u_mouse, this.mx, this.my, this.mOn);
     gl.uniform4f(this.u.u_flareA, ...this.flareA);
     gl.uniform1f(this.u.u_flareS, this.flareS);
@@ -349,6 +487,8 @@ export class Renderer {
     gl.uniform1i(this.u.u_segCount, n);
     gl.uniform1f(this.u.u_segR, sim.formStroke);
     gl.uniform1f(this.u.u_form, n ? sim.formMix : 0);
+    gl.uniform4f(this.u.u_read, this.read.x, this.read.y, this.read.w, this.read.h);
+    gl.uniform1f(this.u.u_readOn, this.readOn);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -359,6 +499,7 @@ export class Renderer {
   }
 
   dispose() {
+    this.gl.deleteBuffer(this.buf);
     this.gl.deleteProgram(this.prog);
   }
 }

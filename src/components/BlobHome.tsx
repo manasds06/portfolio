@@ -118,6 +118,17 @@ export default function BlobHome() {
     resize();
     window.addEventListener("resize", resize);
 
+    // tell the renderer where the sentence lies, so the blob can shade itself behind it
+    const sentence = stage.querySelector<HTMLElement>(".sentence")!;
+    const placeShade = () => {
+      if (!renderer) return;
+      const r = sentence.getBoundingClientRect();
+      Object.assign(renderer.read, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 4 });
+    };
+    const watch = new ResizeObserver(placeShade);
+    watch.observe(sentence);
+    watch.observe(stage);
+
     const initial = fromHash();
     if (initial !== null) {
       sim.open(pieceFor(initial));
@@ -277,9 +288,9 @@ export default function BlobHome() {
         sound.fuse(1);
       }
       dust.step(dt);
+      if (renderer) renderer.read.on = sim.opened === null ? 0.4 : 0;
       renderer?.draw(sim, dt);
       placeRing(now, dt);
-
 
       // the swipe: a tapering streak that fades in a fifth of a second
       if (tctx) {
@@ -312,6 +323,7 @@ export default function BlobHome() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      watch.disconnect();
       stage.removeEventListener("click", onClickCapture, true);
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerdown", onDown);
@@ -324,7 +336,7 @@ export default function BlobHome() {
   }, [show]);
 
   // the words are just words; only the dot after them is the link
-  const word = (t: Token, text: string) => (
+  const word = (t: Token, text: string, after = "") => (
     <span className="word">
       {text}
       <button
@@ -333,6 +345,8 @@ export default function BlobHome() {
         aria-label={`Open ${LABELS[t]}`}
         onClick={() => show(t)}
       />
+      {/* kept with the word, so a line can never start with a comma */}
+      {after && <span className="after">{after}</span>}
     </span>
   );
 
@@ -365,13 +379,13 @@ export default function BlobHome() {
       </header>
 
       <main className="fade sentence-wrap pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6" data-hide={!home}>
-        <h1 id="links" tabIndex={-1} className="sentence max-w-[30ch] outline-none text-center sm:max-w-none [&_button]:pointer-events-auto">
-          Explore my {word(0, "projects")}, {word(1, "experience")} or know more {word(2, "about me")}.
+        <h1 id="links" tabIndex={-1} className="sentence max-w-[24ch] outline-none text-center sm:max-w-none [&_button]:pointer-events-auto">
+          Explore my {word(0, "projects", ",")} {word(1, "experience")} or know more {word(2, "about me", ".")}
         </h1>
       </main>
 
       <footer className="fade pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-start gap-3 p-4 text-sm sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-6" data-hide={!home}>
-        <p className="hint text-white/75 sm:max-w-[26ch]">
+        <p className="hint text-white/75">
           {noGl
             ? "Your browser can't draw the blob, but every link still works."
             : "Swipe fast across the blob to slice it."}

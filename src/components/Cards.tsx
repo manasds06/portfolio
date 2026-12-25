@@ -24,18 +24,18 @@ interface Shape {
 const ROOTS: CardId[] = ["projects", "experience", "about"];
 
 const SHAPES: Record<string, Shape> = {
-  projects: { w: "min(1080px, 88vw)", h: "80vh", x: "calc(50vw - min(540px, 44vw))", y: "11vh", r: "10px" },
-  experience: { w: "min(540px, 44vw)", h: "82vh", x: "6vw", y: "10vh", r: "10px" },
+  projects: { w: "min(1080px, 88vw)", h: "auto", x: "calc(50vw - min(540px, 44vw))", y: "11vh", r: "10px" },
+  experience: { w: "min(620px, 50vw)", h: "auto", x: "6vw", y: "12vh", r: "10px" },
   about: { w: "min(680px, 54vw)", h: "auto", x: "5vw", y: "13vh", r: "10px" },
   skills: { w: "min(780px, 60vw)", h: "auto", x: "30vw", y: "36vh", r: "28px" },
   contact: { w: "min(430px, 72vmin)", h: "min(430px, 72vmin)", x: "calc(92vw - min(430px, 72vmin))", y: "calc(50vh - min(215px, 36vmin))", r: "50%" },
-  "job:0": { w: "min(840px, 64vw)", h: "74vh", x: "28vw", y: "14vh", r: "10px" },
+  "job:0": { w: "min(780px, 60vw)", h: "auto", x: "32vw", y: "14vh", r: "10px" },
   "job:1": { w: "min(620px, 50vw)", h: "auto", x: "38vw", y: "28vh", r: "10px" },
   "job:2": { w: "min(520px, 44vw)", h: "auto", x: "46vw", y: "17vh", r: "36px 10px 36px 10px" },
-  "project:clarity": { w: "min(900px, 70vw)", h: "78vh", x: "22vw", y: "12vh", r: "10px" },
-  "project:a2l": { w: "min(500px, 42vw)", h: "84vh", x: "12vw", y: "9vh", r: "10px" },
-  "project:blunder": { w: "min(680px, 80vmin)", h: "min(680px, 80vmin)", x: "calc(50vw - min(340px, 40vmin))", y: "calc(52vh - min(340px, 40vmin))", r: "26px" },
-  "project:genestate": { w: "min(1000px, 80vw)", h: "58vh", x: "10vw", y: "30vh", r: "10px" },
+  "project:clarity": { w: "min(900px, 70vw)", h: "auto", x: "22vw", y: "12vh", r: "10px" },
+  "project:a2l": { w: "min(560px, 46vw)", h: "auto", x: "12vw", y: "9vh", r: "10px" },
+  "project:blunder": { w: "min(720px, 60vw)", h: "auto", x: "calc(50vw - min(360px, 30vw))", y: "10vh", r: "26px" },
+  "project:genestate": { w: "min(1000px, 80vw)", h: "auto", x: "10vw", y: "16vh", r: "10px" },
   "project:outreach": { w: "min(540px, 46vw)", h: "auto", x: "48vw", y: "15vh", r: "10px 44px 10px 10px" },
 };
 
@@ -118,10 +118,10 @@ export default function Cards({ root, onClose }: { root: Token | "contact"; onCl
               {!round && (
                 <header className="wcard-head">
                   <span>
-                    <Decode text={kind(id)} delay={i === 0 ? 380 : 60} />
+                    <Decode text={title(id)} delay={i === 0 ? 380 : 60} />
                   </span>
-                  <span>
-                    <Decode text={title(id)} delay={i === 0 ? 420 : 100} />
+                  <span className="truncate font-normal text-dim">
+                    <Decode text={kind(id)} delay={i === 0 ? 420 : 100} />
                   </span>
                   <button type="button" className="wcard-close" onClick={pop} aria-label={stack.length > 1 ? "Back" : "Close"}>
                     <span aria-hidden="true" />
@@ -140,7 +140,7 @@ export default function Cards({ root, onClose }: { root: Token | "contact"; onCl
 function kind(id: CardId) {
   if (id.startsWith("project:")) return PROJECTS.find((p) => p.id === id.slice(8))?.kind ?? "Project";
   if (id.startsWith("job:")) return EXPERIENCE[Number(id.slice(4))]?.period ?? "";
-  return "Page";
+  return { projects: `${PROJECTS.length} projects`, experience: "Two internships and a degree", about: SITE.location }[id as string] ?? "";
 }
 
 function title(id: CardId) {
@@ -177,15 +177,14 @@ function Body({ id, push, pop }: { id: CardId; push: Push; pop: () => void }) {
 
 /* ───────────── Projects ───────────── */
 
-/** Where each tile sits on a 12-column sheet: deliberately uneven, like pinned prints. */
-const SPOTS = ["1 / span 3", "4 / span 3", "10 / span 3", "5 / span 3", "8 / span 3", "2 / span 3", "7 / span 3"];
-const ROWS = [1, 1, 1, 2, 2, 3, 3];
+/** How many of the sheet's 12 columns each tile takes: two leads, then a row of three. */
+const SPANS = [7, 5, 4, 4, 4];
 
 function ProjectsCard({ push }: { push: Push }) {
   const [view, setView] = useState<"grid" | "list">("grid");
   return (
     <div>
-      <div className="mb-8 flex justify-end gap-1.5 text-sm font-semibold">
+      <div className="mb-5 flex gap-1.5 text-sm font-semibold">
         <button type="button" onClick={() => setView("list")} className={view === "list" ? "" : "opacity-35"} aria-pressed={view === "list"}>
           List
         </button>
@@ -202,11 +201,11 @@ function ProjectsCard({ push }: { push: Push }) {
               key={p.id}
               type="button"
               className="tile text-left"
-              style={{ "--col": SPOTS[i % SPOTS.length], "--row": ROWS[i % ROWS.length] } as React.CSSProperties}
+              style={{ "--span": SPANS[i % SPANS.length] } as React.CSSProperties}
               onClick={(e) => push(`project:${p.id}`, e)}
             >
               <span className="tile-art relative" style={{ background: p.art[0], color: p.art[1] }} aria-hidden="true">
-                <span>{p.title.split(" ")[0]}</span>
+                <span style={{ "--chars": p.title.split(" ")[0].length } as React.CSSProperties}>{p.title.split(" ")[0]}</span>
                 <PixelReveal color={p.art[0]} delay={420 + i * 70} />
               </span>
               <span className="mt-2 block text-sm font-semibold leading-tight">
@@ -255,42 +254,49 @@ function ProjectCard({ p, push }: { p: Project; push: Push }) {
           </>
         )}
       </p>
-      <div className="tile-art relative mt-6 !aspect-[16/7]" style={{ background: p.art[0], color: p.art[1] }} aria-hidden="true">
-        <span>{p.title}</span>
+      <div className="tile-art relative mt-6" style={{ background: p.art[0], color: p.art[1] }} aria-hidden="true">
+        <span style={{ "--chars": p.title.length } as React.CSSProperties}>{p.title}</span>
         <PixelReveal color={p.art[0]} delay={120} cell={14} duration={700} />
       </div>
-      <div className="mt-6 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_220px]">
-        <ul className="space-y-2 leading-relaxed">
-          {p.points.map((pt, n) => (
-            <li key={pt} className="bullet">
-              <Decode text={pt} delay={260 + n * 90} />
-            </li>
-          ))}
-        </ul>
-        <div>
-          <dl>
-            {p.stats.map((s) => (
-              <div key={s.label} className="flex items-baseline justify-between gap-4 border-b border-rule py-2">
-                <dt className="text-sm text-dim">
-                  <Decode text={s.label} delay={300} />
-                </dt>
-                <dd className="font-medium tabular-nums">
-                  <Decode text={s.value} delay={340} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 text-sm leading-relaxed text-dim">
-            <Decode text={p.stack.join(", ")} delay={420} />
-          </p>
-          {p.link && (
-            <a href={p.link} target="_blank" rel="noreferrer" className="pill mt-5">
-              View on GitHub →
-            </a>
-          )}
-        </div>
+      <div className="mt-6">
+        <Numbers stats={p.stats} delay={260} />
+      </div>
+      <ul className="mt-7 max-w-[68ch] space-y-2 leading-relaxed">
+        {p.points.map((pt, n) => (
+          <li key={pt} className="bullet">
+            <Decode text={pt} delay={300 + n * 90} />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-rule pt-4">
+        <p className="text-sm leading-relaxed text-dim">
+          <Decode text={p.stack.join(", ")} delay={420} />
+        </p>
+        {p.link && (
+          <a href={p.link} target="_blank" rel="noreferrer" className="pill">
+            View on GitHub →
+          </a>
+        )}
       </div>
     </div>
+  );
+}
+
+/** The figures that matter, big, with what they measure underneath. */
+function Numbers({ stats, delay }: { stats: Project["stats"]; delay: number }) {
+  return (
+    <dl className="numbers">
+      {stats.map((s, n) => (
+        <div key={s.label} className="flex flex-col-reverse justify-end">
+          <dt>
+            <Decode text={s.label} delay={delay + n * 60} />
+          </dt>
+          <dd>
+            <Decode text={s.value} delay={delay + n * 60} />
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -344,7 +350,12 @@ function JobCard({ i, push }: { i: number; push: Push }) {
           </span>
         ))}
       </p>
-      <ul className="mt-6 max-w-[66ch] space-y-2 leading-relaxed">
+      {built.map((p) => (
+        <div key={p.id} className="mt-6">
+          <Numbers stats={p.stats} delay={200} />
+        </div>
+      ))}
+      <ul className="mt-7 max-w-[66ch] space-y-2 leading-relaxed">
         {e.points.map((pt, n) => (
           <li key={pt} className="bullet">
             <Decode text={pt} delay={240 + n * 90} />
