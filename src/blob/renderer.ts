@@ -13,18 +13,23 @@ import { MAX_PIECES, type CutEvent, type Sim } from "./sim";
 const BOND_ROW = 5;
 const ROWS = BOND_ROW + MAX_PIECES / 4;
 
+/** side of the block of random values; the grain repeats beyond it, too far apart to notice */
+const GRAIN = 128;
+
 const VERT = `#version 300 es
 in vec2 a;
 void main() { gl_Position = vec4(a, 0.0, 1.0); }`;
 
 const FRAG = `#version 300 es
 precision highp float;
+precision highp sampler3D;
 #define MAX ${MAX_PIECES}
 #define NEAR 10
 #define MAXSEG 40
+#define GRAIN ${GRAIN}.0
+uniform sampler3D u_grain;  // random values the concrete is made from
 uniform vec2 u_res;
 uniform float u_dpr;
-uniform float u_time;
 uniform float u_spin;       // radians turned so far
 uniform int u_count;
 layout(std140) uniform Pieces {
@@ -97,6 +102,7 @@ float map(vec3 p) {
 // the pieces within reach of this pixel
 int gN = 0;
 int gId[NEAR];
+float gTop = 0.0;    // no surface at this pixel stands higher than this
 bool gApart = false; // true when any pair here was cut too recently to flow together
 
 float bond(int i, int j) {
@@ -164,10 +170,15 @@ float gather(vec2 px) {
     // furthest the stretch can throw the surface: the inverse of its tightest axis
     float mid = (shape.x + shape.z) * 0.5;
     float grow = 1.0 / max(mid - length(vec2((shape.x - shape.z) * 0.5, shape.y)), 0.2);
-    float reach = length(px - u_ball[i].xy) - max(u_ball[i].z, 0.0) * grow - u_lean[i].w;
+    float wide = max(u_ball[i].z, 0.0) * grow + u_lean[i].w;
+    vec2 off = px - u_ball[i].xy;
+    float reach = length(off) - wide;
     near = min(near, reach);
     if (reach > u_k * 5.0) continue;
     for (int j = 0; j < gN; j++) if (bond(gId[j], i) < 1.0) gApart = true;
+    // room for the swell where surfaces flow together
+    wide += u_k * 1.5;
+    gTop = max(gTop, sqrt(max(wide * wide - dot(off, off), 0.0)));
     gId[gN++] = i;
   }
   return near;
@@ -178,43 +189,57 @@ vec3 normalAt(vec3 p) {
   return normalize(e.xyy * map(p + e.xyy) + e.yyx * map(p + e.yyx) + e.yxy * map(p + e.yxy) + e.xxx * map(p + e.xxx));
 }
 
-float hash3(vec3 p) {
-  p = fract(p * 0.1031);
-  p += dot(p, p.zyx + 31.32);
-  return fract((p.x + p.y) * p.z);
-}
-
-// smooth value noise in 3D
+// smooth value noise in 3D, looked up in a block of random values
 float noise(vec3 p) {
   vec3 i = floor(p);
-  vec3 f = fract(p);
+  vec3 f = p - i;
   f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y),
-    f.z);
+  return textureLod(u_grain, (i + f + 0.5) / GRAIN, 0.0).r;
 }
 
-// The surface point in its own sphere's frame, turned over time, so the
-// texture is painted on the ball and travels with it as it spins.
-vec3 surfaceCoord(vec3 p) {
-  vec3 acc = vec3(0.0);
-  float wsum = 1e-6;
-  float m = 1e6;
-  float d[NEAR];
-  for (int i = 0; i < gN; i++) {
-    d[i] = piece(gId[i], p);
-    m = min(m, d[i]);
-  }
-  for (int i = 0; i < gN; i++) {
-    float w = exp(-(d[i] - m) / u_k);
-    acc += unstretch(gId[i], p - vec3(u_ball[gId[i]].xy, 0.0)) * w;
-    wsum += w;
-  }
+// A point in one piece's own frame, turned over time, so the texture is
+// painted on the ball and travels with it as it spins.
+vec3 frame(int i, vec3 p) {
+  vec3 v = unstretch(i, p - vec3(u_ball[i].xy, 0.0));
   // turn about the upright axis so the near face travels left to right
-  vec3 v = acc / wsum;
   float c = cos(u_spin), s = sin(u_spin);
   return vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
+}
+
+// turns the grain off the noise's own grid, which would show as tiny squares
+const mat3 ASKEW = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
+
+// Cast concrete: sand-sized speckle, coarser aggregate, a few dark pits, and
+// a faint cloudiness from the pour. Grains are never finer than the screen can
+// hold steady; "fine" fades the smallest where the surface turns away.
+float concrete(vec3 q, float fine) {
+  vec3 g = ASKEW * q;
+  float cell = max(1.15, 2.1 / u_dpr);
+  // steepened, so each grain has an edge instead of a blur
+  float sand = smoothstep(0.22, 0.78, noise(g / cell)) - 0.5;
+  float stone = smoothstep(0.15, 0.85, noise(g / 2.7 + 11.0)) - 0.5;
+  float cloud = noise(q / 26.0) - 0.5;
+  float pit = smoothstep(0.74, 0.9, noise(g / 2.3 + 19.0));
+  return sand * 0.4 * fine + stone * 0.24 + cloud * 0.16 - pit * 0.22 * fine;
+}
+
+// The concrete where pieces run together: each is painted in its own frame and
+// the two nearest are cross-faded, so nothing smears through a neck.
+float paint(vec3 p, float fine) {
+  int i0 = -1, i1 = -1;
+  float d0 = 1e6, d1 = 1e6;
+  for (int n = 0; n < gN; n++) {
+    float d = gN == 1 ? 0.0 : piece(gId[n], p);
+    if (d < d0) { d1 = d0; i1 = i0; d0 = d; i0 = gId[n]; }
+    else if (d < d1) { d1 = d; i1 = gId[n]; }
+  }
+  // the letters have no piece of their own to be painted on
+  if (i0 < 0) return concrete(p, fine);
+  float c = concrete(frame(i0, p), fine);
+  float w = i1 < 0 ? 0.0 : 1.0 / (1.0 + exp((d1 - d0) / (u_k * 0.35)));
+  if (w > 0.01) c = mix(c, concrete(frame(i1, p), fine), w);
+  if (u_form > 0.01) c = mix(c, concrete(p, fine), u_form);
+  return c;
 }
 
 float hash(vec2 p) {
@@ -225,7 +250,6 @@ float hash(vec2 p) {
 
 void main() {
   vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_dpr;
-  float grain = hash(gl_FragCoord.xy + fract(u_time) * 517.0) - 0.5;
 
   // cheap reject: nothing to march far outside every piece
   float near = gather(px) - u_k * 1.5;
@@ -234,7 +258,8 @@ void main() {
   if (near > 2.0) { outColor = vec4(bg, 1.0); return; }
 
   vec3 ro = vec3(px, u_zmax);
-  float t = 0.0;
+  // skip the empty space above the highest the surface could be
+  float t = u_form > 0.001 ? 0.0 : max(u_zmax - gTop - 1.0, 0.0);
   float minD = 1e6;
   vec3 closest = ro;
   bool hit = false;
@@ -244,29 +269,28 @@ void main() {
     if (d < minD) { minD = d; closest = p; }
     if (d < 0.25) { hit = true; closest = p; break; }
     t += d * 0.9;
-    if (t > u_zmax * 2.0) break;
+    // every piece sits level with the page, so past it a ray only gets further away
+    if (t > u_zmax * 1.2) break;
   }
 
   float cover = hit ? 1.0 : smoothstep(1.3, 0.0, minD);
   if (cover <= 0.0) { outColor = vec4(bg, 1.0); return; }
 
   vec3 n = normalAt(closest);
+  // settle exactly onto the surface, or the grain would show the march's steps
+  closest -= n * map(closest);
+  // the surface turns away toward the rim, squeezing the texture below a pixel
+  float fine = smoothstep(0.1, 0.5, n.z);
+  float tex = paint(closest, fine);
   float diff = dot(n, u_light);
   // long soft terminator, no highlight: a matte ball under one lamp
   float lit = pow(smoothstep(-0.2, 1.0, diff), 1.25);
-  // cast concrete: sand-sized speckle, coarser aggregate, a few dark pits,
-  // and a faint cloudiness from the pour
-  vec3 sc = surfaceCoord(closest);
-  float sand = noise(sc / 1.15) * 0.5 + noise(sc / 2.7) * 0.5;
-  float cloud = noise(sc / 26.0);
-  float pit = smoothstep(0.74, 0.9, noise(sc / 2.1 + 19.0));
-  float tex = (sand - 0.5) * 0.52 + (cloud - 0.5) * 0.16 - pit * 0.2;
   float shade = 0.01 + lit * 0.66 * (1.0 + tex);
-  shade += grain * (0.05 + shade * 0.16);
-
   // the sentence casts a soft shade, so its letters read even on the lit side
   float rd = max(abs(px.y - u_read.y) - u_read.w, 0.0) / (u_read.w + 110.0);
   shade *= 1.0 - u_readOn / (1.0 + rd * rd * 2.0);
+  // under one step of brightness: hides banding in the long falloff
+  shade += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
 
   // a purple bounce light on the shadow side, as if a neon wall stood just
   // out of frame: strongest where the lamp doesn't reach, and along the rim
@@ -285,6 +309,7 @@ export class Renderer {
   private u: Record<string, WebGLUniformLocation | null> = {};
   private data = new Float32Array(MAX_PIECES * ROWS * 4);
   private buf: WebGLBuffer;
+  private grain: WebGLTexture | null = null;
   /** where the sentence lies over the blob, and how much to shade it (0..1) */
   read = { x: 0, y: 0, w: 0, h: 0, on: 0 };
   private readOn = 0;
@@ -304,6 +329,10 @@ export class Renderer {
   private lx = 0;
   private ly = 0;
   private open = 0;
+  /** seconds since the last frame that was drawn */
+  private waited = 0;
+  /** radians turned so far */
+  private spin = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
@@ -331,7 +360,7 @@ export class Renderer {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    for (const name of ["u_res", "u_dpr", "u_time", "u_spin", "u_count", "u_read", "u_readOn", "u_k", "u_zmax", "u_light", "u_open", "u_mouse", "u_flareA", "u_flareS", "u_seg", "u_segCount", "u_segR", "u_form"]) {
+    for (const name of ["u_res", "u_dpr", "u_spin", "u_count", "u_read", "u_readOn", "u_k", "u_zmax", "u_light", "u_open", "u_mouse", "u_flareA", "u_flareS", "u_seg", "u_segCount", "u_segR", "u_form"]) {
       this.u[name] = gl.getUniformLocation(prog, name);
     }
 
@@ -340,6 +369,27 @@ export class Renderer {
     gl.bufferData(gl.UNIFORM_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.buf);
     gl.uniformBlockBinding(prog, gl.getUniformBlockIndex(prog, "Pieces"), 0);
+    this.makeGrain();
+  }
+
+  private makeGrain() {
+    const gl = this.gl;
+    const data = new Uint8Array(GRAIN ** 3);
+    // a fixed seed, so the stone is the same one on every visit
+    let x = 0x6d6473;
+    for (let i = 0; i < data.length; i++) {
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      data[i] = x >>> 24;
+    }
+    this.grain = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_3D, this.grain);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, GRAIN, GRAIN, GRAIN, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.uniform1i(gl.getUniformLocation(this.prog, "u_grain"), 0);
   }
 
   /**
@@ -369,9 +419,11 @@ export class Renderer {
   }
 
   resize(w: number, h: number) {
-    // the grain hides the softness, so render well under retina to stay smooth
+    // the grain is only crisp when one canvas pixel is one screen pixel
     this.size = [w, h];
-    this.dpr = Math.min(window.devicePixelRatio || 1, w * h > 1_300_000 ? 1.1 : 1.4) * this.scale;
+    // resizing wipes the canvas, so the next frame must be drawn
+    this.waited = 1;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -381,9 +433,14 @@ export class Renderer {
     }
   }
 
-  draw(sim: Sim, dt: number) {
+  draw(sim: Sim, elapsed: number) {
     const gl = this.gl;
-    this.keepUp(dt);
+    this.keepUp(elapsed);
+    // behind a card the stone barely moves, so 40 frames a second are enough
+    this.waited += elapsed;
+    if (this.open > 0.995 && sim.opened !== null && this.waited < 1 / 40) return;
+    const dt = Math.min(this.waited, 0.05);
+    this.waited = 0;
     const c = sim.cursor;
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
 
@@ -459,9 +516,11 @@ export class Renderer {
 
     gl.uniform2f(this.u.u_res, this.canvas.width, this.canvas.height);
     gl.uniform1f(this.u.u_dpr, this.dpr);
-    gl.uniform1f(this.u.u_time, sim.time);
-    // one clockwise turn every 40 seconds; still when motion is reduced
-    gl.uniform1f(this.u.u_spin, sim.calm ? 0 : sim.time * ((Math.PI * 2) / 40));
+    // one clockwise turn every 40 seconds; still when motion is reduced. A
+    // swollen piece turns slower, or its face would race past behind the cards
+    const widest = shown.reduce((m, p) => Math.max(m, p.r), sim.R0);
+    if (!sim.calm) this.spin += dt * ((Math.PI * 2) / 40) * (sim.R0 / widest) ** 1.5;
+    gl.uniform1f(this.u.u_spin, this.spin);
     gl.uniform1i(this.u.u_count, count);
     gl.uniform1f(this.u.u_k, sim.k);
     gl.uniform1f(this.u.u_zmax, zmax);
@@ -500,6 +559,7 @@ export class Renderer {
 
   dispose() {
     this.gl.deleteBuffer(this.buf);
+    this.gl.deleteTexture(this.grain);
     this.gl.deleteProgram(this.prog);
   }
 }

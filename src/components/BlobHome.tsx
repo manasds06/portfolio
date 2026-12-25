@@ -288,7 +288,7 @@ export default function BlobHome() {
         sound.fuse(1);
       }
       dust.step(dt);
-      if (renderer) renderer.read.on = sim.opened === null ? 0.4 : 0;
+      if (renderer) renderer.read.on = sim.opened === null ? 0.45 : 0;
       renderer?.draw(sim, dt);
       placeRing(now, dt);
 
