@@ -10,6 +10,8 @@
 }
 
 :root {
+  /* already dark: stops browsers that force dark mode from blacking out the white dots */
+  color-scheme: dark;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --paper: #d8d8d4;
   --ink: #0c0c0c;
@@ -177,6 +179,8 @@ body {
   max-height: calc(100vh - var(--y) - 3vh);
   border-radius: var(--r);
   background: #ececec;
+  /* a card is meant to be light, forced dark mode or not */
+  color-scheme: only light;
   overflow: hidden;
   /* no drop shadow: a hairline edge separates a card from the one under it */
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
