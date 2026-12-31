@@ -29,18 +29,16 @@ is `public/resume.pdf`.
 - `src/components/Decode.tsx` — jumbled text and pixel blocks that resolve on open
 - `src/components/genie.ts` — the genie animation when a card closes
 
-## Ask the blob (chat)
+## Ask the blob
 
-The field under the sentence answers questions about you with Claude
-(`src/app/api/ask/route.ts`), using only the facts in `src/content/site.ts`.
-It needs one environment variable on the server:
+The field under the sentence is a joke: the blob thinks hard and says
+something useless. The answers are a list in `src/components/AskBlob.tsx`;
+there is no AI behind it, and nothing typed is sent anywhere.
 
-- `ANTHROPIC_API_KEY` - in Vercel: Project Settings > Environment Variables.
+## Put it online
 
-Without it the field replies "Chat isn't set up on this site yet." Each
-visitor gets 8 questions per 10 minutes and the site 400 a day (per server
-instance, best effort). Set `NEXT_PUBLIC_SITE_URL` to your domain so share
-previews use it.
+Import the repo in Vercel; no settings are needed. Once you have a domain, set
+`NEXT_PUBLIC_SITE_URL` to it so share previews use it.
 
 ## Hidden things
 

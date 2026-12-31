@@ -82,7 +82,7 @@ The simulation is exposed as `window.__sim` (see `src/blob/sim.ts`).
   lamp swings to that side.
 - Sound: footer button `aria-pressed`; preference in
   `localStorage["blob-sound"]`. Headless Chrome plays nothing audible.
-- Chat: `#ask-input` + `.ask-send` POSTs `/api/ask`; with no
-  `ANTHROPIC_API_KEY` it answers "Chat isn't set up on this site yet."
-  While waiting, `__sim.thinking` is true and the blob ripples.
+- Chat: `#ask-input` + `.ask-send` gives a canned, useless answer after about
+  1.1 s, with no request sent; meanwhile `__sim.thinking` is true and the
+  blob ripples.
 - Hot reload resets the simulation to one blob.

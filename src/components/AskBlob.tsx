@@ -4,19 +4,39 @@ import { useEffect, useRef, useState } from "react";
 import { Decode } from "./Decode";
 
 /**
- * "Ask the blob": a single question field under the sentence. While the
- * answer is on its way the blob ripples; the reply decodes into place.
+ * "Ask the blob": a question field under the sentence. The blob ripples as
+ * though it were thinking hard, then says something of no use at all. It is
+ * a blob. Nothing typed here leaves the page.
  */
+
+const ANSWERS = [
+  "I'm a blob.",
+  "No idea. I'm concrete.",
+  "Good question. Anyway, slice me.",
+  "I was hoping you'd know.",
+  "Yes. Or no. One of those.",
+  "Blob.",
+  "I thought about it really hard. Nothing.",
+  "Ask Manas. I only do round.",
+  "Try the dots. They know things.",
+  "Sorry, I was busy being a sphere.",
+];
+
+const PONDER = 1100;
+
 export default function AskBlob({ onThinking }: { onThinking: (thinking: boolean) => void }) {
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
-  const [answer, setAnswer] = useState<{ text: string; error: boolean } | null>(null);
+  const [answer, setAnswer] = useState<{ text: string; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const abort = useRef<AbortController | null>(null);
+  const timer = useRef(0);
+  /** answers not given yet, so none repeats until all have been heard */
+  const left = useRef<string[]>([]);
+  const count = useRef(0);
 
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const ask = async (e: React.FormEvent) => {
+  const ask = (e: React.FormEvent) => {
     e.preventDefault();
     const q = question.trim();
     if (!q || busy) return;
@@ -24,23 +44,16 @@ export default function AskBlob({ onThinking }: { onThinking: (thinking: boolean
     setAsked(q);
     setAnswer(null);
     onThinking(true);
-    abort.current = new AbortController();
-    try {
-      const res = await fetch("/api/ask", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: q }),
-        signal: abort.current.signal,
-      });
-      const data = (await res.json()) as { answer?: string; error?: string };
-      setAnswer(data.answer ? { text: data.answer, error: false } : { text: data.error ?? "Something went wrong. Try again.", error: true });
-      if (data.answer) setQuestion("");
-    } catch (err) {
-      if ((err as Error).name !== "AbortError") setAnswer({ text: "Couldn't reach the chat. Check your connection and try again.", error: true });
-    } finally {
+    timer.current = window.setTimeout(() => {
+      // it always introduces itself first
+      if (!left.current.length) left.current = count.current ? [...ANSWERS] : ANSWERS.slice(1);
+      const pick = Math.floor(Math.random() * left.current.length);
+      const text = count.current ? left.current.splice(pick, 1)[0] : ANSWERS[0];
+      setAnswer({ text, n: ++count.current });
+      setQuestion("");
       setBusy(false);
       onThinking(false);
-    }
+    }, PONDER);
   };
 
   return (
@@ -55,8 +68,8 @@ export default function AskBlob({ onThinking }: { onThinking: (thinking: boolean
         {answer && (
           <>
             <p className="ask-q">{asked}</p>
-            <p className={answer.error ? "text-white/70" : undefined}>
-              <Decode key={answer.text} text={answer.text} />
+            <p>
+              <Decode key={answer.n} text={answer.text} />
             </p>
             <button type="button" className="ask-clear" onClick={() => setAnswer(null)} aria-label="Clear the answer">
               <span aria-hidden="true" />
@@ -66,14 +79,14 @@ export default function AskBlob({ onThinking }: { onThinking: (thinking: boolean
       </div>
       <form className="ask-form pointer-events-auto" onSubmit={ask}>
         <label htmlFor="ask-input" className="sr-only">
-          Ask me a question
+          Ask the blob a question
         </label>
         <input
           id="ask-input"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={280}
-          placeholder="Ask the blob about me"
+          placeholder="Ask the blob anything"
           autoComplete="off"
         />
         <button type="submit" disabled={busy || !question.trim()} aria-label="Send question" className="ask-send">

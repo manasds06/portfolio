@@ -351,6 +351,9 @@ export default function BlobHome() {
   );
 
   const home = open === null;
+  const think = (t: boolean) => {
+    if (simRef.current) simRef.current.thinking = t;
+  };
 
   return (
     <div ref={stageRef} className="stage fixed inset-0 touch-none select-none overflow-hidden bg-black">
@@ -416,7 +419,7 @@ export default function BlobHome() {
         </nav>
       </footer>
 
-      {home && <AskBlob onThinking={(t) => simRef.current && (simRef.current.thinking = t)} />}
+      {home && <AskBlob onThinking={think} />}
 
       {open !== null && <Cards key={open} root={open} onClose={() => show(null)} />}
 
