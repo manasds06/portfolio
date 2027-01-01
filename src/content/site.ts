@@ -23,11 +23,11 @@ export const SITE = {
 
 export const ABOUT = {
   bio: [
-    "I'm a Software Engineering student at McMaster University and a software engineering intern at Palladium Security, where I build Clarity, a security operations dashboard that five clients use.",
+    "I'm a Software Engineering student at McMaster University and was a software engineering intern at Palladium Security, where I built Clarity, a security operations dashboard deployed to five clients.",
     "Most of what I build puts AI inside software people depend on: multi-agent pipelines that investigate security cases, retrieval that cites its sources, and LLM features that fail safely when the model or the cloud does not cooperate.",
   ],
   facts: [
-    { label: "Studying", value: "B.Eng. Software Engineering, McMaster" },
+    { label: "Studying", value: "B.Eng. Software Engineering (Co-op), McMaster" },
     { label: "Graduating", value: "April 2029" },
     { label: "Based in", value: "Toronto, ON" },
     { label: "Speaks", value: "English, French (Extended French)" },
@@ -38,9 +38,9 @@ export const ABOUT = {
 
 export const SKILLS: { group: string; items: string[] }[] = [
   { group: "Languages", items: ["Python", "TypeScript", "JavaScript", "Java", "C/C++", "SQL (PostgreSQL)", "HTML", "CSS"] },
-  { group: "AI and LLM", items: ["RAG", "Model Context Protocol", "LangGraph", "Gemini API", "Vertex AI", "OpenAI API", "Ollama"] },
+  { group: "AI and LLM", items: ["RAG", "Model Context Protocol", "Google ADK", "PyTorch", "ONNX", "Gemini API", "Vertex AI", "OpenAI API", "Ollama"] },
   { group: "Frameworks", items: ["FastAPI", "React", "Next.js", "pandas", "SQLAlchemy", "Pydantic", "Prisma", "Playwright"] },
-  { group: "Infrastructure", items: ["Docker", "Redis", "Cloud Run", "Supabase (pgvector)", "SQLite", "GitHub Actions", "Linux"] },
+  { group: "Infrastructure", items: ["Docker", "Redis", "Cloud Run", "Supabase (pgvector)", "SQLite", "GitHub Actions", "Terraform", "Linux"] },
   { group: "Workflow", items: ["Git", "n8n", "Airtable", "Jira", "Confluence", "Postman"] },
 ];
 
@@ -66,15 +66,17 @@ export const PROJECTS: Project[] = [
     kind: "Personal project",
     summary: "A chess trainer whose bots blunder the way real people do.",
     points: [
+      "A 0.5M-parameter PyTorch ResNet trained on 3.2M Lichess moves matches real players 40.9% of the time vs 36.8% for Stockfish, on held-out games from a later month.",
+      "Exported to ONNX, it runs in the browser at 1.3 ms per move as a new human-like opponent.",
       "Next.js trainer with 400 to 2000 Elo Stockfish bots running in a Web Worker.",
       "Weighted multi-line move sampling makes low-rated bots miss tactics like humans.",
       "An LLM blunder coach grounded in Stockfish evals, swappable across Ollama, Claude and Gemini.",
       "Explanations cached in IndexedDB and a 200-entry server LRU, capped at 20 LLM calls per session.",
       "50,000 Lichess puzzles with Elo-matched spaced repetition, covered by unit and Playwright tests.",
     ],
-    stack: ["TypeScript", "Next.js", "React", "Stockfish", "Prisma", "Playwright"],
+    stack: ["PyTorch", "ONNX", "TypeScript", "Next.js", "React", "Stockfish", "Prisma", "Playwright"],
     stats: [
-      { label: "Bot range", value: "400–2000 Elo" },
+      { label: "Human moves matched", value: "40.9%" },
       { label: "Puzzles", value: "50,000" },
       { label: "LLM cap", value: "20 / session" },
     ],
@@ -110,15 +112,16 @@ export const PROJECTS: Project[] = [
     points: [
       "FastAPI and React dashboard for security operations teams.",
       "Python SOAR integrations with Gemini on Vertex AI that auto-investigate cases and flag failed LLM runs.",
-      "LangGraph multi-agent system: a manager agent delegates threat analysis to specialist agents.",
-      "Redis caching and self-healing fallbacks keep summaries working when Cloud Run fails.",
-      "A pipeline loading 2,000+ records into the dashboards cut triage from 15 minutes to under 5.",
+      "Google ADK multi-agent system: a manager agent delegates to 3 specialist agents.",
+      "Prevents 503 errors at 20+ concurrent requests by serving Google's original summary instantly while 5 workers write a shorter one in the background and cache it in Redis.",
+      "A Python pipeline loads nearly 2,000 SOAR case records into the dashboard, deployed to 5 clients by a 5-person team.",
+      "Co-built Terraform and GitHub Actions deploys for Cloud Run, Secret Manager, Firestore and IAM, with separate production and sandbox environments.",
     ],
-    stack: ["Python", "FastAPI", "React", "LangGraph", "Vertex AI", "Redis", "Cloud Run"],
+    stack: ["Python", "FastAPI", "React", "Google ADK", "Vertex AI", "Redis", "Cloud Run", "Terraform"],
     stats: [
       { label: "Clients", value: "5" },
-      { label: "Triage time", value: "15 → <5 min" },
-      { label: "Records", value: "2,000+" },
+      { label: "Concurrent requests", value: "20+" },
+      { label: "Case records", value: "~2,000" },
     ],
     art: ["#33415c", "#7d8597"],
   },
@@ -148,7 +151,8 @@ export const PROJECTS: Project[] = [
     kind: "Personal project",
     summary: "One property in, a full set of listing copy and staged photos out.",
     points: [
-      "FastAPI REST API with RAG grounding Gemini output in PostgreSQL (pgvector) with HNSW search.",
+      "FastAPI REST API with RAG grounding Gemini output in PostgreSQL (pgvector).",
+      "Cut unsupported claims in generated listing copy from 5.0% to 1.6% across 1,100+ LLM-judged claims.",
       "Generates MLS listings, Instagram captions and cold-email copy from a single property input.",
       "Bank of Canada, CREA and TRREB scrapers with per-source TTLs, in a Dockerized backend.",
       "AI virtual staging: Gemini Vision detects the room type, then restages photos in 10 styles.",
@@ -157,25 +161,25 @@ export const PROJECTS: Project[] = [
     stats: [
       { label: "Staging styles", value: "10" },
       { label: "Data sources", value: "3 scrapers" },
-      { label: "Search", value: "HNSW" },
+      { label: "Unsupported claims", value: "5.0% → 1.6%" },
     ],
     link: "https://github.com/manasds06/GenEstate",
     art: ["#55585a", "#e86fb0"],
   },
   {
     id: "a2l",
-    title: "Avenue2Learn MCP Server",
-    kind: "Personal project",
-    summary: "Lets AI agents query McMaster's D2L Brightspace through 17 tools.",
+    title: "Avenue to Learn (D2L) MCP Server",
+    kind: "Team project (4 people)",
+    summary: "Lets AI agents query McMaster's D2L Brightspace through 18 tools.",
     points: [
-      "Python MCP server with 17 tool-calling endpoints over Brightspace.",
+      "Co-built a Python MCP server with 18 tools over Brightspace, used by 20+ McMaster students for coursework.",
       "Hybrid search fuses local embeddings with FTS5 BM25 via reciprocal rank fusion, and cites the file and page.",
-      "Grade projections refuse to guess when the weights don't reconcile.",
+      "Indexing document headings halved search misses from 6 to 3 and raised MRR from 0.805 to 0.842 on a 97-question retrieval test.",
       "Backed by pytest integration tests.",
     ],
     stack: ["Python", "MCP", "Playwright", "SQLite (FTS5)", "pytest"],
     stats: [
-      { label: "Tools", value: "17" },
+      { label: "Tools", value: "18" },
       { label: "Search", value: "Hybrid + RRF" },
       { label: "Citations", value: "File + page" },
     ],
@@ -190,13 +194,13 @@ export const PROJECTS: Project[] = [
     points: [
       "Next.js and Supabase app with separate sides for the landlord and the tenants.",
       "Built around Interac e-Transfer: a tenant marks rent as paid, and the landlord confirms it arrived.",
-      "Row-level security keeps tenants to their own records, with tests for what a tenant can and cannot reach.",
+      "58 row-level security policies across 13 migrations keep tenants to their own records, with tests for what a tenant can and cannot reach.",
       "Rent schedules handle mid-month starts, part payments and leases that end early.",
     ],
     stack: ["TypeScript", "Next.js", "React", "Supabase", "PostgreSQL", "Tailwind CSS"],
     stats: [
       { label: "Tables, all access-controlled", value: "10" },
-      { label: "Automated tests", value: "34" },
+      { label: "Automated tests", value: "41" },
       { label: "Rent paid by", value: "e-Transfer" },
     ],
     link: "https://github.com/manasds06/RentBook",
@@ -235,7 +239,7 @@ export interface TimelineEntry {
 
 export const EXPERIENCE: TimelineEntry[] = [
   {
-    period: "Nov 2025 – Present",
+    period: "Nov 2025 – Aug 2026",
     title: "Software Engineering Intern",
     org: "Palladium Security",
     where: "Brampton, ON · Remote",
@@ -243,9 +247,10 @@ export const EXPERIENCE: TimelineEntry[] = [
     points: [
       "Developed Clarity, a full-stack FastAPI/React security operations (SOC) dashboard, deployed to 5 clients.",
       "Built Python SOAR integrations with Gemini on Vertex AI that auto-investigate cases and flag failed LLM runs.",
-      "Hardened Clarity's Gemini summary pipeline with Redis caching and self-healing fallbacks when Cloud Run fails.",
-      "Engineered a LangGraph multi-agent system where a manager agent delegates threat analysis to specialist agents.",
-      "Shipped a Python pipeline loading 2,000+ records into React dashboards, cutting triage from 15 to under 5 min.",
+      "Prevented 503 errors at 20+ concurrent requests by serving Google's original summary instantly while a pool of 5 workers writes a shorter one in the background and caches it in Redis.",
+      "Built a multi-agent Google ADK system where a manager agent delegates to 3 specialist agents.",
+      "Built a Python pipeline that loads nearly 2,000 SOAR case records into the dashboard, deployed to 5 clients by a 5-person team.",
+      "Co-built Terraform and GitHub Actions deploys that provision Cloud Run, Secret Manager, Firestore and IAM, with separate production and sandbox environments.",
       "Designed Clarity's threat-risk radar chart from Vertex AI confidence scores and added live case-feed search.",
     ],
   },
@@ -263,7 +268,7 @@ export const EXPERIENCE: TimelineEntry[] = [
   },
   {
     period: "Sep 2024 – Apr 2029",
-    title: "B.Eng. Software Engineering",
+    title: "B.Eng. Software Engineering (Co-op)",
     org: "McMaster University",
     where: "Hamilton, ON",
     kind: "education",
