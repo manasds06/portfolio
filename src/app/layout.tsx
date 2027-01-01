@@ -1,17 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Old_Standard_TT, Schibsted_Grotesk } from "next/font/google";
+import { Inter, Old_Standard_TT } from "next/font/google";
 import { SITE } from "@/content/site";
 import "./globals.css";
 
+// the sentence over the blob, and what the blob says back
 const display = Old_Standard_TT({
-  weight: ["400", "700"],
+  weight: "400",
   variable: "--font-display",
   subsets: ["latin"],
 });
 
-const body = Schibsted_Grotesk({
+// Apple devices use their own system font; everyone else gets Inter, its closest
+// relative. Not preloaded, so a Mac or an iPhone never downloads it.
+const body = Inter({
   variable: "--font-body",
   subsets: ["latin"],
+  preload: false,
 });
 
 // set NEXT_PUBLIC_SITE_URL to the real domain once it exists; Vercel's own URL is used until then

@@ -53,6 +53,7 @@ export function genie(el: HTMLElement, opts: { duration?: number; targetX?: numb
   if (flatScroller) flatScroller.style.overflow = "hidden";
 
   const layer = document.createElement("div");
+  layer.className = "genie";
   layer.setAttribute("aria-hidden", "true");
   layer.style.cssText = "position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;contain:strict;";
 

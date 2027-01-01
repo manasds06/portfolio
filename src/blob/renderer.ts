@@ -65,9 +65,8 @@ vec3 field(vec2 px) {
   vec2 ba = u_flareA.zw - u_flareA.xy;
   float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1.0), 0.0, 1.0);
   float flare = u_flareS * exp(-pow(length(pa - ba * h) / 70.0, 2.0)) * 0.6;
-  // grey at rest; the cursor's halo and a cut's flare light them violet
-  const vec3 violet = vec3(0.58, 0.2, 1.0);
-  return pip * (vec3(0.05) + violet * (halo + flare) * 1.25) * (1.0 - u_open);
+  // barely there at rest; the cursor's halo and a cut's flare light them up
+  return vec3(pip * (0.05 + (halo + flare) * 0.5) * (1.0 - u_open));
 }
 
 // a rounded stroke: distance to the segment, minus its half-thickness
@@ -292,12 +291,12 @@ void main() {
   // under one step of brightness: hides banding in the long falloff
   shade += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
 
-  // a purple bounce light on the shadow side, as if a neon wall stood just
-  // out of frame: strongest where the lamp doesn't reach, and along the rim
+  // a faint bounce light on the shadow side: strongest where the lamp
+  // doesn't reach, and along the rim, so the dark edge never melts into black
   vec3 surf = vec3(shade);
   float away = smoothstep(0.15, -0.7, diff);
   float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
-  surf += vec3(0.42, 0.12, 0.85) * (away * 0.07 + rim * away * 0.22) * (1.0 + tex * 0.6);
+  surf += 0.26 * (away * 0.07 + rim * away * 0.22) * (1.0 + tex * 0.6);
   // filling the screen, the surface dims so the cards on top can lead
   vec3 col = surf * mix(1.0, 0.5, u_open) * cover + bg * (1.0 - cover);
   outColor = vec4(max(col, 0.0), 1.0);

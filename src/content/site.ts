@@ -180,7 +180,7 @@ export const PROJECTS: Project[] = [
       { label: "Citations", value: "File + page" },
     ],
     link: "https://github.com/manasds06/avenue2learn_mcp",
-    art: ["#0b7a75", "#36c5b0"],
+    art: ["#1a1a1a", "#fdbf57"],
   },
   {
     id: "rentbook",
@@ -218,7 +218,7 @@ export const PROJECTS: Project[] = [
       { label: "Emails / batch", value: "100–200" },
       { label: "Manual entry", value: "None" },
     ],
-    art: ["#2b7a3d", "#52c46a"],
+    art: ["#19191a", "#2fae72"],
   },
 ];
 

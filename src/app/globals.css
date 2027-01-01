@@ -1,23 +1,25 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-body);
-  --font-serif: var(--font-display);
-  --color-paper: #d8d8d4;
-  --color-ink: #0c0c0c;
-  --color-dim: #4a4a47;
-  --color-rule: #b3b3ae;
+  --font-sans: var(--ui);
+  --color-ink: #f5f5f7;
+  --color-dim: #a8a8ad;
+  --color-rule: rgb(255 255 255 / 0.12);
 }
 
 :root {
-  /* already dark: stops browsers that force dark mode from blacking out the white dots */
   color-scheme: dark;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --paper: #d8d8d4;
-  --ink: #0c0c0c;
-  /* the accent: a deep electric purple, ghost-type, that glows on black */
+  --display: var(--font-display), "Century Schoolbook", Georgia, serif;
+  --ui: -apple-system, BlinkMacSystemFont, var(--font-body), system-ui, sans-serif;
+  --ink: #f5f5f7;
+  /* everything is black, white and grey but one thing: purple, for what you
+     point at or have picked */
   --ring: #8a2be2;
   --ring-glow: rgb(160 60 255 / 0.65);
+  /* the same purple, lifted so a thin line of it shows on dark glass */
+  --pick: #a259f7;
+  --glass-edge: rgb(255 255 255 / 0.17);
 }
 
 html,
@@ -30,23 +32,25 @@ body {
 }
 
 body {
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: var(--ui);
 }
 
 /* purple marks what you touch: selection, focus, a caught dot */
 ::selection {
   background: var(--ring);
-  color: #fff;
 }
 
 :focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--pick);
   outline-offset: 4px;
   border-radius: 2px;
 }
 
-.serif {
-  font-family: var(--font-display), "Century Schoolbook", Georgia, serif;
+/* headlines: heavier and a touch tighter, as the system font is drawn to be */
+.lead {
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.017em;
 }
 
 /* the page hides the system cursor wherever ours can stand in for it */
@@ -108,7 +112,7 @@ body {
 /* ───────────── the sentence ───────────── */
 
 .sentence {
-  font-family: var(--font-display), "Century Schoolbook", Georgia, serif;
+  font-family: var(--display);
   font-size: clamp(1.45rem, 1rem + 1.35vw, 2.3rem);
   line-height: 1.4;
   letter-spacing: -0.005em;
@@ -176,14 +180,18 @@ body {
   top: var(--y);
   width: var(--w);
   height: var(--h);
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - var(--y) - 3vh);
-  border-radius: var(--r);
-  background: #ececec;
-  /* a card is meant to be light, forced dark mode or not */
-  color-scheme: only light;
+  border-radius: 14px;
+  background: rgb(30 30 32 / 0.76);
+  backdrop-filter: blur(40px);
   overflow: hidden;
-  /* no drop shadow: a hairline edge separates a card from the one under it */
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+  /* a lit hairline inside, a dark one outside, and the shadow a window casts */
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    0 0 0 0.5px rgb(0 0 0 / 0.6),
+    0 28px 70px rgb(0 0 0 / 0.5);
   transform-origin: calc(var(--ox) - var(--x)) calc(var(--oy) - var(--y));
   animation: card-in 420ms var(--ease-out) both;
   animation-delay: var(--delay, 0ms);
@@ -198,47 +206,59 @@ body {
     transform: scale(0.94);
   }
 }
-/* cards underneath sink back and wait */
+/* windows underneath sink back and wait; only the top one pays for real glass */
 .wcard[data-top="false"] {
-  filter: brightness(0.72);
+  background: #29292b;
+  backdrop-filter: none;
+  filter: brightness(0.62);
   transform: scale(0.985);
 }
+/* the copies a closing window is cut into can't each blur what is behind them */
+.genie .wcard {
+  background: #29292b;
+  backdrop-filter: none;
+}
 .wcard-scroll {
-  height: 100%;
-  max-height: inherit;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 clamp(14px, 1.6vw, 22px) clamp(18px, 2vw, 28px);
-  scrollbar-color: #9a9a96 transparent;
+  padding: clamp(16px, 2.4vh, 22px) clamp(16px, 1.7vw, 24px) clamp(20px, 2.2vw, 30px);
+  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
   scrollbar-width: thin;
+}
+
+/* the contact card is a circle */
+.wcard[data-round="true"] {
+  border-radius: 50%;
 }
 .wcard[data-round="true"] .wcard-scroll {
   overflow: hidden;
   padding: 0;
 }
+
+/* title bar: what it is, and one dot that closes it */
 .wcard-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 16px 0 14px;
-  margin-bottom: clamp(10px, 2vh, 22px);
-  background: #ececec;
-  /* covers the hairline of whatever scrolls behind its edges */
-  box-shadow: 0 0 0 2px #ececec;
-  font-size: 0.875rem;
+  gap: 12px;
+  height: 46px;
+  padding: 0 clamp(8px, 0.9vw, 16px) 0 clamp(16px, 1.7vw, 24px);
+  border-bottom: 1px solid var(--color-rule);
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.005em;
+}
+.wcard-kind {
+  font-weight: 400;
+  color: var(--color-dim);
 }
 .wcard-close {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  margin: -6px -6px -6px 0;
   border-radius: 50%;
 }
 .wcard-close span {
@@ -250,6 +270,36 @@ body {
 }
 .wcard-close:active span {
   transform: scale(0.8);
+}
+
+/* grid or list */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.09);
+  font-size: 13px;
+  font-weight: 500;
+}
+.segmented button {
+  padding: 5px 16px;
+  border-radius: 6px;
+}
+.segmented button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+/* the longer reading: one comfortable column, a shade under white */
+.prose-list {
+  max-width: 64ch;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #dedee3;
+  text-wrap: pretty;
+}
+.prose-list > li + li {
+  margin-top: 0.6em;
 }
 
 /* plain words, then the dot that is the link, in ink */
@@ -279,7 +329,7 @@ body {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--color-dim);
 }
 
 /* the figures a card leads with */
@@ -292,10 +342,10 @@ body {
   flex: 1 0 auto;
 }
 .numbers dd {
-  font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2.1rem);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: clamp(1.4rem, 1.1rem + 0.9vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .numbers dt {
@@ -319,16 +369,39 @@ body {
   position: relative;
   height: clamp(130px, 22vh, 215px);
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 9px;
   /* everything drawn inside is sized from the picture, tile or banner */
   container-type: size;
-  transition: transform 260ms var(--ease-out);
+  /* grey until you point at it; the large one inside a window is in colour */
+  filter: grayscale(1);
+  transition:
+    transform 260ms var(--ease-out),
+    filter 260ms ease,
+    box-shadow 160ms ease;
+}
+.tile:focus-visible {
+  outline: none;
+}
+.tile:focus-visible .tile-art {
+  filter: none;
+  box-shadow: 0 0 0 3px var(--pick);
 }
 /* the two with real pictures lead, and get the height for it */
+/* a hairline over the picture, so a dark one keeps its edge on the dark window */
+.tile-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+  pointer-events: none;
+}
 .tile:nth-child(-n + 2) .tile-art {
   height: clamp(180px, 31vh, 310px);
 }
 .tile-art[data-big="true"] {
+  filter: none;
   height: clamp(220px, 52vh, 500px);
 }
 .tile-art[data-big="true"][data-drawn="true"] {
@@ -353,8 +426,8 @@ body {
   width: 104px;
   height: 65px;
   overflow: hidden;
-  border-radius: 5px;
-  opacity: 0.6;
+  border-radius: 6px;
+  opacity: 0.55;
   transition: opacity 180ms;
 }
 .shots button:hover {
@@ -362,9 +435,7 @@ body {
 }
 .shots button[aria-pressed="true"] {
   opacity: 1;
-  box-shadow:
-    0 0 0 2px #ececec,
-    0 0 0 4px var(--ring);
+  box-shadow: 0 0 0 3px var(--pick);
 }
 .shots img {
   object-fit: cover;
@@ -413,12 +484,11 @@ body {
   touch-action: pan-y;
 }
 .room:has(input:focus-visible) {
-  outline: 3px solid var(--ring);
+  outline: 3px solid var(--pick);
   outline-offset: -3px;
 }
 
-.triage,
-.answer {
+.triage {
   position: absolute;
   inset: 0;
   display: flex;
@@ -435,14 +505,16 @@ body {
   padding: 0 3cqw;
   border-radius: 4px;
   background: var(--accent);
-  font: 700 min(13cqh, 6cqw) / 1 var(--font-display), Georgia, serif;
+  font: 600 min(13cqh, 6cqw) / 1 var(--ui);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .triage p:first-child {
   height: auto;
   padding: 0;
   background: none;
-  font: 600 max(13px, min(6cqh, 4cqw)) / 1.2 var(--font-body), sans-serif;
+  font: 600 max(13px, min(6cqh, 4cqw)) / 1.2 var(--ui);
+  letter-spacing: 0;
 }
 .triage p:last-child {
   width: 33.4%;
@@ -450,65 +522,91 @@ body {
   color: #33415c;
 }
 
-.answer {
-  background: #0b5f5b;
-  font-size: clamp(13px, min(7cqh, 4.4cqw), 20px);
-  line-height: 1.35;
-}
-.answer small {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  font-size: 12px;
-}
-.answer p {
-  max-width: 86%;
-  padding: 0.5em 0.8em;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-}
-.answer p:first-of-type {
-  align-self: flex-end;
-  background: var(--accent);
-}
-.answer p:last-of-type {
-  align-self: flex-start;
-}
-.answer b {
-  display: block;
-  margin-top: 0.2em;
-  font-size: max(12px, 0.82em);
-  font-weight: 600;
-  color: #0b5f5b;
-}
-
-.flow {
+/* a terminal, with the question on McMaster maroon and the marks in its gold */
+.session {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 6cqw;
-  background: #235f31;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75em;
+  padding: 0 1.2em;
+  background: #1a1a1a;
+  color: #ececec;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: clamp(11.5px, min(7.4cqh, 3.5cqw), 17px);
+  line-height: 1.4;
+}
+.session b {
+  font-weight: 600;
+  color: var(--accent);
+}
+.session-top {
+  color: #a8a8ad;
+}
+.session-ask {
+  margin: 0 -0.5em;
+  padding: 0.35em 0.5em 0.35em 2em;
+  border-radius: 4px;
+  background: #7a003c;
   color: #fff;
 }
-.flow p {
-  font-size: clamp(12px, min(6cqh, 3.6cqw), 18px);
-  line-height: 1.3;
-  text-align: center;
+.session-ask,
+.session-step {
+  position: relative;
 }
-.flow b {
-  display: block;
-  margin: 0.15em 0;
-  font: 700 min(17cqh, 8cqw) / 1.1 var(--font-display), Georgia, serif;
+.session-ask::before,
+.session-input::before {
+  content: ">";
+  position: absolute;
+  left: 0.5em;
+  color: var(--accent);
 }
-.flow i {
-  flex: 1;
-  height: 2px;
-  margin: 0 2.5cqw;
+.session-step {
+  padding-left: 1.5em;
+}
+.session-step::before {
+  content: "";
+  position: absolute;
+  left: 0.1em;
+  top: 0.42em;
+  width: 0.58em;
+  height: 0.58em;
+  border-radius: 50%;
   background: var(--accent);
 }
+.session-step span {
+  display: block;
+  color: #a8a8ad;
+}
+.session-step span::before {
+  content: "└ ";
+}
+/* the prompt waiting for the next question, where there is room for it */
+.session-input {
+  display: none;
+  position: relative;
+  height: 2.3em;
+  margin: 0.3em -0.5em 0;
+  border: solid #4a4a4d;
+  border-width: 1px 0;
+  line-height: 2.2em;
+}
+.session-input::after {
+  content: "";
+  position: absolute;
+  left: 2em;
+  top: 0.5em;
+  width: 0.6em;
+  height: 1.2em;
+  background: #ececec;
+}
+@container (min-height: 235px) {
+  .session-input {
+    display: block;
+  }
+}
+
 .tile:active .tile-art {
   transform: scale(0.97);
 }
@@ -519,12 +617,25 @@ body {
     transform: scale(1.35);
   }
   .tile:hover .tile-art {
-    transform: scale(1.03);
+    filter: none;
+    transform: scale(1.015);
+    box-shadow: 0 0 0 3px var(--pick);
   }
 }
 
-/* phones: every card is a near-full-width sheet, stepped down the stack */
+/* phones: every window is nearly the full width, stepped down the stack */
 @media (max-width: 760px) {
+  .wcard-head {
+    height: 48px;
+    padding-right: 4px;
+  }
+  .wcard-close {
+    width: 44px;
+    height: 44px;
+  }
+  .segmented button {
+    padding: 9px 20px;
+  }
   .wcard {
     left: 10px;
     right: 10px;
@@ -532,16 +643,15 @@ body {
     top: 0;
     margin-top: calc(64px + var(--step, 0px));
     height: auto;
-    max-height: calc(100dvh - 84px - var(--step, 0px));
-    border-radius: 10px;
+    max-height: calc(100dvh - 76px - var(--step, 0px));
     transform-origin: 50% 30%;
   }
   .wcard[data-round="true"] {
-    height: auto;
-    border-radius: 28px;
-  }
-  .wcard[data-round="true"] .wcard-scroll {
-    padding: 36px 12px;
+    --d: min(350px, calc(100vw - 20px));
+    left: calc(50vw - var(--d) / 2);
+    right: auto;
+    width: var(--d);
+    height: var(--d);
   }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -561,34 +671,32 @@ body {
     height: auto;
     aspect-ratio: 16 / 10;
   }
+  .tile-art[data-big="true"][data-drawn="true"] {
+    aspect-ratio: auto;
+  }
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  padding: 0.5em 1em;
-  font-size: 0.875rem;
+  border-radius: 8px;
+  padding: 0.7em 1.05em;
+  background: rgb(255 255 255 / 0.13);
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1;
   text-decoration: none !important;
   transition:
     transform 160ms var(--ease-out),
-    background-color 160ms ease,
-    color 160ms ease;
+    background-color 160ms ease;
 }
 .pill:active {
   transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
   .pill:hover {
-    background: var(--ink);
-    color: #ececec;
-  }
-  .pill-dark:hover {
-    background: #fff;
-    color: #000;
+    background: rgb(255 255 255 / 0.24);
   }
 }
 
@@ -604,7 +712,7 @@ body {
   }
 }
 
-/* the dot the cursor is caught on fills with the cursor's violet */
+/* the dot the cursor is caught on fills with the cursor's purple */
 .dot[data-caught],
 .inkdot > button[data-caught],
 .wcard-close span[data-caught] {
@@ -615,10 +723,9 @@ body {
     background-color 160ms ease;
 }
 
-/* letters still scrambling glow purple, then settle to the text colour */
+/* letters still scrambling stay dim, then settle to the text colour */
 .glyph {
-  color: var(--ring);
-  text-shadow: 0 0 6px var(--ring-glow);
+  opacity: 0.5;
 }
 
 /* Skip link: out of sight until the first Tab, then over the name, never pushing it */
@@ -668,16 +775,16 @@ body {
   max-width: min(560px, 100%);
   margin-bottom: 14px;
   text-align: center;
-  font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.2rem);
+  font-family: var(--display);
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem);
   line-height: 1.45;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
 }
 .ask-q {
   margin-bottom: 6px;
-  font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.8rem;
-  color: rgb(255 255 255 / 0.55);
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--color-dim);
 }
 .ask-clear {
   position: relative;
@@ -700,15 +807,20 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(360px, 100%);
-  padding: 4px 6px 4px 16px;
-  border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.22);
-  background: rgb(0 0 0 / 0.55);
+  width: min(420px, 100%);
+  padding: 3px 6px 3px 15px;
+  border-radius: 13px;
+  border: 1px solid var(--glass-edge);
+  background: rgb(36 36 39 / 0.72);
+  box-shadow: 0 10px 36px rgb(0 0 0 / 0.4);
   transition: border-color 160ms ease;
 }
+.ask-form > svg {
+  flex: none;
+  color: var(--color-dim);
+}
 .ask-form:focus-within {
-  border-color: var(--ring);
+  border-color: var(--pick);
 }
 .ask-form input {
   flex: 1;
@@ -716,11 +828,11 @@ body {
   height: 40px;
   background: transparent;
   color: #fff;
-  font-size: 15px;
+  font-size: 16px;
   outline: none;
 }
 .ask-form input::placeholder {
-  color: rgb(255 255 255 / 0.5);
+  color: var(--color-dim);
 }
 .ask-send {
   position: relative;

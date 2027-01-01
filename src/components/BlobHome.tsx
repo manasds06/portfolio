@@ -363,7 +363,7 @@ export default function BlobHome() {
       <a href="#links" className="skip-link">
         Skip to the section links
       </a>
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-between p-4 sm:p-6">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between p-4 sm:p-6">
         <button
           type="button"
           className="hit pointer-events-auto text-left text-[15px] font-semibold leading-tight tracking-tight"
@@ -375,7 +375,7 @@ export default function BlobHome() {
         <button
           type="button"
           onClick={() => show(open === "contact" ? null : "contact")}
-          className="hit serif pointer-events-auto bg-white/15 px-3 py-1.5 text-[17px] leading-none transition-colors hover:bg-white hover:text-black"
+          className="hit pointer-events-auto rounded-lg bg-white/15 px-3 py-2 text-[15px] font-medium leading-none transition-colors hover:bg-white hover:text-black"
         >
           → Contact
         </button>
@@ -393,7 +393,7 @@ export default function BlobHome() {
             ? "Your browser can't draw the blob, but every link still works."
             : "Swipe fast across the blob to slice it."}
         </p>
-        <nav aria-label="Elsewhere" className="hint serif pointer-events-auto flex flex-wrap gap-x-5 gap-y-1 text-[16px] sm:text-[17px] text-white/75 [&>*]:transition-colors hover:[&>*]:text-white">
+        <nav aria-label="Elsewhere" className="hint pointer-events-auto flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-white/75 [&>*]:transition-colors hover:[&>*]:text-white">
           <button
             type="button"
             className="hit inline-flex items-center gap-1.5 whitespace-nowrap"

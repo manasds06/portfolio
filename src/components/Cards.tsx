@@ -8,8 +8,8 @@ import { Decode } from "./Decode";
 import ProjectArt from "./ProjectArt";
 
 /**
- * Windows that open over the swollen blob. Every kind of card has its own
- * size, place and shape; a dot inside one opens another on top of it.
+ * Windows that open over the swollen blob. Every kind has its own size and
+ * place, and contact is a circle; a dot inside one opens another on top of it.
  */
 
 type CardId = "projects" | "experience" | "about" | "skills" | "contact" | `project:${string}` | `job:${number}`;
@@ -19,28 +19,27 @@ interface Shape {
   h: string;
   x: string;
   y: string;
-  r: string;
 }
 
 const ROOTS: CardId[] = ["projects", "experience", "about"];
 
 const SHAPES: Record<string, Shape> = {
-  projects: { w: "min(1080px, 88vw)", h: "auto", x: "calc(50vw - min(540px, 44vw))", y: "11vh", r: "10px" },
-  experience: { w: "min(620px, 50vw)", h: "auto", x: "6vw", y: "12vh", r: "10px" },
-  about: { w: "min(680px, 54vw)", h: "auto", x: "5vw", y: "13vh", r: "10px" },
-  skills: { w: "min(780px, 60vw)", h: "auto", x: "30vw", y: "36vh", r: "28px" },
-  contact: { w: "min(430px, 72vmin)", h: "min(430px, 72vmin)", x: "calc(92vw - min(430px, 72vmin))", y: "calc(50vh - min(215px, 36vmin))", r: "50%" },
-  "job:0": { w: "min(780px, 60vw)", h: "auto", x: "32vw", y: "14vh", r: "10px" },
-  "job:1": { w: "min(620px, 50vw)", h: "auto", x: "38vw", y: "28vh", r: "10px" },
-  "job:2": { w: "min(520px, 44vw)", h: "auto", x: "46vw", y: "17vh", r: "36px 10px 36px 10px" },
-  "project:clarity": { w: "min(900px, 70vw)", h: "auto", x: "22vw", y: "12vh", r: "10px" },
-  "project:a2l": { w: "min(560px, 46vw)", h: "auto", x: "12vw", y: "9vh", r: "10px" },
-  "project:blunder": { w: "min(900px, 74vw)", h: "auto", x: "calc(50vw - min(450px, 37vw))", y: "8vh", r: "26px" },
-  "project:ledger": { w: "min(960px, 78vw)", h: "auto", x: "16vw", y: "8vh", r: "10px" },
-  "project:council": { w: "min(920px, 74vw)", h: "auto", x: "8vw", y: "10vh", r: "10px 36px 10px 10px" },
-  "project:rentbook": { w: "min(940px, 76vw)", h: "auto", x: "18vw", y: "9vh", r: "22px" },
-  "project:genestate": { w: "min(1000px, 80vw)", h: "auto", x: "10vw", y: "9vh", r: "10px" },
-  "project:outreach": { w: "min(540px, 46vw)", h: "auto", x: "48vw", y: "15vh", r: "10px 44px 10px 10px" },
+  projects: { w: "min(1080px, 88vw)", h: "auto", x: "calc(50vw - min(540px, 44vw))", y: "11vh" },
+  experience: { w: "min(620px, 50vw)", h: "auto", x: "6vw", y: "12vh" },
+  about: { w: "min(680px, 54vw)", h: "auto", x: "5vw", y: "13vh" },
+  skills: { w: "min(780px, 60vw)", h: "auto", x: "30vw", y: "36vh" },
+  contact: { w: "min(430px, 72vmin)", h: "min(430px, 72vmin)", x: "calc(92vw - min(430px, 72vmin))", y: "calc(50vh - min(215px, 36vmin))" },
+  "job:0": { w: "min(780px, 60vw)", h: "auto", x: "32vw", y: "14vh" },
+  "job:1": { w: "min(620px, 50vw)", h: "auto", x: "38vw", y: "28vh" },
+  "job:2": { w: "min(520px, 44vw)", h: "auto", x: "46vw", y: "17vh" },
+  "project:clarity": { w: "min(900px, 70vw)", h: "auto", x: "22vw", y: "12vh" },
+  "project:a2l": { w: "min(560px, 46vw)", h: "auto", x: "12vw", y: "9vh" },
+  "project:blunder": { w: "min(900px, 74vw)", h: "auto", x: "calc(50vw - min(450px, 37vw))", y: "8vh" },
+  "project:ledger": { w: "min(960px, 78vw)", h: "auto", x: "16vw", y: "8vh" },
+  "project:council": { w: "min(920px, 74vw)", h: "auto", x: "8vw", y: "10vh" },
+  "project:rentbook": { w: "min(940px, 76vw)", h: "auto", x: "18vw", y: "9vh" },
+  "project:genestate": { w: "min(1000px, 80vw)", h: "auto", x: "10vw", y: "9vh" },
+  "project:outreach": { w: "min(900px, 72vw)", h: "auto", x: "20vw", y: "9vh" },
 };
 
 export default function Cards({ root, onClose }: { root: Token | "contact"; onClose: () => void }) {
@@ -91,7 +90,7 @@ export default function Cards({ root, onClose }: { root: Token | "contact"; onCl
       {stack.map((id, i) => {
         const top = i === stack.length - 1;
         const shape = SHAPES[id] ?? SHAPES.about;
-        const round = shape.r === "50%";
+        const round = id === "contact";
         return (
           <div
             key={id}
@@ -110,7 +109,6 @@ export default function Cards({ root, onClose }: { root: Token | "contact"; onCl
                 "--h": shape.h,
                 "--x": shape.x,
                 "--y": shape.y,
-                "--r": shape.r,
                 "--delay": i === 0 ? "360ms" : "0ms",
                 "--step": `${Math.min(i, 3) * 14}px`,
                 "--ox": top && origin ? `${origin.x}px` : "50vw",
@@ -118,20 +116,20 @@ export default function Cards({ root, onClose }: { root: Token | "contact"; onCl
               } as React.CSSProperties
             }
           >
+            {!round && (
+              <header className="wcard-head">
+                <span className="truncate">
+                  <Decode text={title(id)} delay={i === 0 ? 380 : 60} />
+                </span>
+                <span className="wcard-kind truncate">
+                  <Decode text={kind(id)} delay={i === 0 ? 420 : 100} />
+                </span>
+                <button type="button" className="wcard-close" onClick={pop} aria-label={stack.length > 1 ? "Back" : "Close"}>
+                  <span aria-hidden="true" />
+                </button>
+              </header>
+            )}
             <div className="wcard-scroll">
-              {!round && (
-                <header className="wcard-head">
-                  <span>
-                    <Decode text={title(id)} delay={i === 0 ? 380 : 60} />
-                  </span>
-                  <span className="truncate font-normal text-dim">
-                    <Decode text={kind(id)} delay={i === 0 ? 420 : 100} />
-                  </span>
-                  <button type="button" className="wcard-close" onClick={pop} aria-label={stack.length > 1 ? "Back" : "Close"}>
-                    <span aria-hidden="true" />
-                  </button>
-                </header>
-              )}
               <Body id={id} push={push} pop={pop} />
             </div>
           </div>
@@ -189,13 +187,12 @@ function ProjectsCard({ push }: { push: Push }) {
   const [lit, setLit] = useState<string | null>(null);
   return (
     <div>
-      <div className="mb-5 flex gap-1.5 text-sm font-semibold">
-        <button type="button" onClick={() => setView("list")} className={view === "list" ? "" : "opacity-35"} aria-pressed={view === "list"}>
-          List
-        </button>
-        <span aria-hidden="true">/</span>
-        <button type="button" onClick={() => setView("grid")} className={view === "grid" ? "" : "opacity-35"} aria-pressed={view === "grid"}>
+      <div className="segmented mb-5">
+        <button type="button" onClick={() => setView("grid")} aria-pressed={view === "grid"}>
           Grid
+        </button>
+        <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"}>
+          List
         </button>
       </div>
 
@@ -215,10 +212,10 @@ function ProjectsCard({ push }: { push: Push }) {
               aria-label={`${p.title}, ${p.kind}`}
             >
               <ProjectArt p={p} lit={lit === p.id} delay={420 + i * 70} />
-              <span className="mt-2 block text-sm font-semibold leading-tight">
+              <span className="mt-2.5 block text-[15px] font-semibold leading-tight">
                 <Decode text={p.title} delay={460 + i * 70} />
               </span>
-              <span className="serif block text-[15px]">
+              <span className="mt-1 block text-[13px] text-dim">
                 <Decode text={p.kind.split(" · ")[0]} delay={500 + i * 70} />
               </span>
             </button>
@@ -229,7 +226,7 @@ function ProjectsCard({ push }: { push: Push }) {
           {PROJECTS.map((p) => (
             <li key={p.id} className="border-t border-rule first:border-t-0">
               <button type="button" className="flex w-full items-baseline justify-between gap-6 py-3 text-left" onClick={(e) => push(`project:${p.id}`, e)}>
-                <span className="serif text-2xl sm:text-3xl">
+                <span className="lead text-lg sm:text-xl">
                   <Decode text={p.title} />
                 </span>
                 <span className="shrink-0 text-sm text-dim">
@@ -248,7 +245,7 @@ function ProjectCard({ p, push }: { p: Project; push: Push }) {
   const job = EXPERIENCE.findIndex((e) => p.kind.startsWith(e.org));
   return (
     <div>
-      <p className="serif max-w-[46ch] text-balance text-[1.35rem] leading-snug sm:text-2xl">
+      <p className="lead max-w-[42ch] text-balance text-[1.3rem] sm:text-[1.6rem]">
         <Decode text={p.summary} delay={80} duration={340} />
         {job >= 0 && (
           <>
@@ -267,7 +264,7 @@ function ProjectCard({ p, push }: { p: Project; push: Push }) {
       <div className="mt-6">
         <Numbers stats={p.stats} delay={260} />
       </div>
-      <ul className="mt-7 max-w-[68ch] space-y-2 leading-relaxed">
+      <ul className="prose-list mt-7">
         {p.points.map((pt, n) => (
           <li key={pt} className="bullet">
             <Decode text={pt} delay={300 + n * 90} />
@@ -317,7 +314,7 @@ function ExperienceCard({ push }: { push: Push }) {
             <p className="text-sm tabular-nums text-dim">
               <Decode text={e.period} delay={400 + i * 90} />
             </p>
-            <p className="serif mt-1 text-3xl leading-tight">
+            <p className="lead mt-1 text-[1.4rem] sm:text-[1.6rem]">
               <Dot to={`job:${i}`} push={push}>
                 <Decode text={e.org} delay={420 + i * 90} />
               </Dot>
@@ -343,7 +340,7 @@ function JobCard({ i, push }: { i: number; push: Push }) {
   const built = PROJECTS.filter((p) => p.kind.startsWith(e.org));
   return (
     <div>
-      <p className="serif text-[1.35rem] leading-snug sm:text-2xl">
+      <p className="lead text-[1.3rem] sm:text-[1.6rem]">
         <Decode text={`${e.title}, ${e.where}.`} delay={80} />
         {built.map((p) => (
           <span key={p.id}>
@@ -361,7 +358,7 @@ function JobCard({ i, push }: { i: number; push: Push }) {
           <Numbers stats={p.stats} delay={200} />
         </div>
       ))}
-      <ul className="mt-7 max-w-[66ch] space-y-2 leading-relaxed">
+      <ul className="prose-list mt-7">
         {e.points.map((pt, n) => (
           <li key={pt} className="bullet">
             <Decode text={pt} delay={240 + n * 90} />
@@ -376,7 +373,7 @@ function JobCard({ i, push }: { i: number; push: Push }) {
 
 function AboutCard({ push }: { push: Push }) {
   return (
-    <div className="serif space-y-5 text-[1.2rem] leading-snug sm:text-[1.4rem]">
+    <div className="max-w-[58ch] space-y-5 text-[1.0625rem] leading-[1.6] sm:text-[1.1875rem]">
       <p>
         <Decode text="I’m a Software Engineering student at" delay={400} />{" "}
         <Dot to="job:2" push={push}>
@@ -406,8 +403,8 @@ function AboutCard({ push }: { push: Push }) {
         </Dot>
         .
       </p>
-      <p className="!mt-8 font-sans text-sm leading-relaxed text-dim">
-        <Decode text={ABOUT.facts.map((f) => `${f.label}: ${f.value}`).join(" · ")} delay={1000} />
+      <p className="!mt-8 text-sm leading-relaxed text-dim">
+        <Decode text={ABOUT.facts.map((f) => `${f.label}: ${f.value}`).join("\u00a0· ")} delay={1000} />
       </p>
     </div>
   );
@@ -421,7 +418,7 @@ function SkillsCard() {
           <dt className="font-semibold">
             <Decode text={s.group} delay={80 + n * 70} />
           </dt>
-          <dd className="serif text-lg leading-snug">
+          <dd className="text-base leading-relaxed">
             <Decode text={s.items.join(", ")} delay={120 + n * 70} />
           </dd>
         </div>
@@ -432,7 +429,7 @@ function SkillsCard() {
 
 function ContactCard({ pop }: { pop: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+    <div className="flex h-full flex-col items-center justify-center gap-5 px-9 text-center">
       <p className="text-sm font-semibold">
         <Decode text="Say hello" delay={60} />
       </p>
@@ -451,7 +448,7 @@ function ContactCard({ pop }: { pop: () => void }) {
           Resume
         </a>
       </div>
-      <button type="button" className="wcard-close mt-2" onClick={pop} aria-label="Back">
+      <button type="button" className="wcard-close" onClick={pop} aria-label="Close">
         <span aria-hidden="true" />
       </button>
     </div>
@@ -475,10 +472,10 @@ function EmailCopy() {
   };
   return (
     <div className="flex flex-col items-center gap-1">
-      <button type="button" onClick={copy} className="serif break-all text-xl sm:text-2xl" aria-label={`Copy ${SITE.email}`}>
+      <button type="button" onClick={copy} className="lead break-all text-lg sm:text-xl" aria-label={`Copy ${SITE.email}`}>
         <Decode text={SITE.email} delay={110} />
       </button>
-      <span className="text-xs text-dim" aria-live="polite">
+      <span className="text-[13px] text-dim" aria-live="polite">
         {copied ? "Copied to clipboard" : "Click to copy"}
       </span>
     </div>

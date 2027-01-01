@@ -78,6 +78,10 @@ export default function AskBlob({ onThinking }: { onThinking: (thinking: boolean
         )}
       </div>
       <form className="ask-form pointer-events-auto" onSubmit={ask}>
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+          <circle cx="7" cy="7" r="5" />
+          <path d="m11 11 4 4" />
+        </svg>
         <label htmlFor="ask-input" className="sr-only">
           Ask the blob a question
         </label>

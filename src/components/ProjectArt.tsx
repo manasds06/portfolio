@@ -35,6 +35,8 @@ interface Pictures {
   pace: number;
   /** what the frames show, on the button that plays them */
   label: string;
+  /** keep the middle in view when the frame is wider than the picture, not the top */
+  centred?: boolean;
   more: { file: string; label: string; alt: string }[];
 }
 
@@ -73,6 +75,15 @@ const PICTURES: Record<string, Pictures> = {
       { file: "rentbook-tenant", label: "Tenant's side", alt: "What a tenant sees: their unit, rent and lease dates" },
     ],
   },
+  outreach: {
+    // rests on the finished run, then plays it from the start
+    frames: ["outreach-3", "outreach-1", "outreach-2", "outreach-3"],
+    alt: "The workflow, redrawn: contacts come out of Airtable, an AI agent writes an email for each, and the results go to Google Sheets",
+    pace: 1300,
+    label: "Watch a run",
+    centred: true,
+    more: [{ file: "outreach-n8n", label: "In n8n", alt: "The same workflow in the n8n editor, after a finished run" }],
+  },
 };
 
 export default function ProjectArt({ p, big = false, lit = false, delay }: ArtProps) {
@@ -86,8 +97,7 @@ export default function ProjectArt({ p, big = false, lit = false, delay }: ArtPr
       {pictures && <Frames pictures={pictures} playing={lit} loop sizes={sizes} />}
       {p.id === "genestate" && <Room big={big} sizes={sizes} />}
       {p.id === "clarity" && <Triage />}
-      {p.id === "a2l" && <Answer />}
-      {p.id === "outreach" && <Flow />}
+      {p.id === "a2l" && <Session />}
       {reveal}
     </div>
   );
@@ -98,7 +108,7 @@ export default function ProjectArt({ p, big = false, lit = false, delay }: ArtPr
 const src = (file: string) => `/projects/${file}.webp`;
 
 function Frames({ pictures, playing, loop = false, sizes }: { pictures: Pictures; playing: boolean; loop?: boolean; sizes: string }) {
-  const { frames, alt, pace } = pictures;
+  const { frames, alt, pace, centred } = pictures;
   const [at, setAt] = useState(0);
   const [wanted, setWanted] = useState(false);
 
@@ -128,7 +138,7 @@ function Frames({ pictures, playing, loop = false, sizes }: { pictures: Pictures
         (f, i) =>
           (i === 0 || wanted) && (
             <Image
-              key={f}
+              key={i}
               src={src(f)}
               alt={i === 0 ? alt : ""}
               fill
@@ -136,7 +146,7 @@ function Frames({ pictures, playing, loop = false, sizes }: { pictures: Pictures
               loading="eager"
               className="game-frame"
               // each frame fades in over the last, which stays put underneath
-              style={{ opacity: i <= at ? 1 : 0 }}
+              style={{ opacity: i <= at ? 1 : 0, objectPosition: centred ? "50% 50%" : undefined }}
               data-covered={i !== at}
             />
           ),
@@ -153,7 +163,7 @@ function Shots({ pictures, ground, reveal }: { pictures: Pictures; ground: strin
     <div>
       <div className="tile-art" data-big="true" style={{ background: ground }}>
         {other ? (
-          <Image key={other.file} src={src(other.file)} alt={other.alt} fill sizes={CARD} loading="eager" className="object-top" />
+          <Image key={other.file} src={src(other.file)} alt={other.alt} fill sizes={CARD} loading="eager" className={pictures.centred ? undefined : "object-top"} />
         ) : (
           <Frames pictures={pictures} playing sizes={CARD} />
         )}
@@ -215,33 +225,20 @@ function Triage() {
   );
 }
 
-function Answer() {
+/** A question put to the server from Claude Code, in McMaster's maroon and gold. */
+function Session() {
   return (
-    <div className="answer">
-      <small>Example</small>
-      <p>What&apos;s the late penalty in my systems course?</p>
-      <p>
-        10% a day, up to three days.
-        <b>outline.pdf, page 4</b>
+    <div className="session">
+      <p className="session-top">
+        <b>✻ Claude Code</b> example session
       </p>
-    </div>
-  );
-}
-
-function Flow() {
-  return (
-    <div className="flow">
-      <p>
-        up to <b>2,000</b> leads
+      <p className="session-ask">What&apos;s the late penalty in my systems course?</p>
+      <p className="session-step">
+        <b>brightspace</b> search_course_materials
+        <span>outline.pdf, page 4</span>
       </p>
-      <i />
-      <p>
-        written by <b>GPT</b> in n8n
-      </p>
-      <i />
-      <p>
-        up to <b>200</b> emails
-      </p>
+      <p className="session-step">10% a day, up to three days.</p>
+      <p className="session-input" aria-hidden="true" />
     </div>
   );
 }

@@ -31,7 +31,7 @@ export function Decode({ text, delay = 0, duration }: { text: string; delay?: nu
         el.textContent = text;
         return;
       }
-      // settled letters are plain text; letters still scrambling glow purple
+      // settled letters are plain text; letters still scrambling are dimmer
       let out = "";
       let glyphs = "";
       const flush = () => {
