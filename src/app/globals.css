@@ -488,40 +488,6 @@ body {
   outline-offset: -3px;
 }
 
-.triage {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5cqh;
-  padding: 0 7cqw;
-  color: #fff;
-}
-.triage p {
-  display: flex;
-  align-items: center;
-  height: 20cqh;
-  padding: 0 3cqw;
-  border-radius: 4px;
-  background: var(--accent);
-  font: 600 min(13cqh, 6cqw) / 1 var(--ui);
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.triage p:first-child {
-  height: auto;
-  padding: 0;
-  background: none;
-  font: 600 max(13px, min(6cqh, 4cqw)) / 1.2 var(--ui);
-  letter-spacing: 0;
-}
-.triage p:last-child {
-  width: 33.4%;
-  background: #fff;
-  color: #33415c;
-}
-
 /* a terminal, with the question on McMaster maroon and the marks in its gold */
 .session {
   position: absolute;

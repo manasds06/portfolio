@@ -51,6 +51,14 @@ const PICTURES: Record<string, Pictures> = {
       { file: "blunder-puzzles", label: "Puzzles", alt: "A Blunder Guard puzzle, with black to move" },
     ],
   },
+  clarity: {
+    frames: ["palladium"],
+    alt: "Palladium's logo",
+    pace: 0,
+    label: "Palladium",
+    centred: true,
+    more: [],
+  },
   ledger: {
     frames: ["ledger-1", "ledger-2", "ledger-3"],
     alt: "Two brokerages' books that disagree in two places, then the proposed fix, then the books matching",
@@ -96,7 +104,6 @@ export default function ProjectArt({ p, big = false, lit = false, delay }: ArtPr
     <div className="tile-art" data-big={big} data-drawn={!pictures && p.id !== "genestate"} style={{ background: ground, "--accent": accent } as React.CSSProperties}>
       {pictures && <Frames pictures={pictures} playing={lit} loop sizes={sizes} />}
       {p.id === "genestate" && <Room big={big} sizes={sizes} />}
-      {p.id === "clarity" && <Triage />}
       {p.id === "a2l" && <Session />}
       {reveal}
     </div>
@@ -161,7 +168,7 @@ function Shots({ pictures, ground, reveal }: { pictures: Pictures; ground: strin
   const buttons = [{ file: pictures.frames[0], label: pictures.label }, ...pictures.more];
   return (
     <div>
-      <div className="tile-art" data-big="true" style={{ background: ground }}>
+      <div className="tile-art" data-big="true" data-drawn={!pictures.more.length} style={{ background: ground }}>
         {other ? (
           <Image key={other.file} src={src(other.file)} alt={other.alt} fill sizes={CARD} loading="eager" className={pictures.centred ? undefined : "object-top"} />
         ) : (
@@ -169,13 +176,15 @@ function Shots({ pictures, ground, reveal }: { pictures: Pictures; ground: strin
         )}
         {reveal}
       </div>
-      <div className="shots">
-        {buttons.map((s, i) => (
-          <button key={s.file} type="button" aria-label={s.label} aria-pressed={i === shown} onClick={() => setShown(i)}>
-            <Image src={src(s.file)} alt="" fill sizes="120px" loading="eager" />
-          </button>
-        ))}
-      </div>
+      {buttons.length > 1 && (
+        <div className="shots">
+          {buttons.map((s, i) => (
+            <button key={s.file} type="button" aria-label={s.label} aria-pressed={i === shown} onClick={() => setShown(i)}>
+              <Image src={src(s.file)} alt="" fill sizes="120px" loading="eager" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -212,18 +221,7 @@ function Room({ big, sizes }: { big: boolean; sizes: string }) {
   );
 }
 
-/* ───────────── drawn from the figures ───────────── */
-
-/** Two bars, to scale. */
-function Triage() {
-  return (
-    <div className="triage">
-      <p>Time to triage a case</p>
-      <p>15 min</p>
-      <p>&lt;5 min</p>
-    </div>
-  );
-}
+/* ───────────── a terminal session ───────────── */
 
 /** A question put to the server from Claude Code, in McMaster's maroon and gold. */
 function Session() {

@@ -378,16 +378,16 @@ function AboutCard({ push }: { push: Push }) {
         <Decode text="I’m a Software Engineering student at" delay={400} />{" "}
         <Dot to="job:2" push={push}>
           <Decode text="McMaster University" delay={470} />
-        </Dot>{" "}
-        <Decode text="and a software engineering intern at" delay={520} />{" "}
+        </Dot>
+        <Decode text=". I was most recently a software engineering intern at" delay={520} />{" "}
         <Dot to="job:0" push={push}>
           <Decode text="Palladium Security" delay={580} />
         </Dot>
-        <Decode text=", where I build" delay={620} />{" "}
+        <Decode text=", where I worked on a" delay={620} />{" "}
         <Dot to="project:clarity" push={push}>
-          <Decode text="Clarity" delay={660} />
+          <Decode text="security operations dashboard" delay={660} />
         </Dot>
-        <Decode text=", a security operations dashboard that five clients use." delay={690} />
+        <Decode text=" deployed to five clients." delay={690} />
       </p>
       <p>
         <Decode text={ABOUT.bio[1]} delay={760} />
