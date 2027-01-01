@@ -774,8 +774,8 @@ body {
   align-items: center;
   gap: 10px;
   width: min(420px, 100%);
-  padding: 3px 6px 3px 15px;
-  border-radius: 13px;
+  padding: 3px 6px 3px 17px;
+  border-radius: 999px;
   border: 1px solid var(--glass-edge);
   background: rgb(36 36 39 / 0.72);
   box-shadow: 0 10px 36px rgb(0 0 0 / 0.4);
