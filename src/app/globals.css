@@ -304,7 +304,7 @@ body {
   color: var(--color-dim);
 }
 
-/* project tiles: two wide, three narrow, filling a 12-column sheet */
+/* project tiles: two wide, then rows of three, filling a 12-column sheet */
 .tiles {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -556,8 +556,10 @@ body {
   .tile:nth-child(-n + 2) .tile-art {
     height: 220px;
   }
+  /* the shape of the screenshots, so their edges stay in view */
   .tile-art[data-big="true"] {
-    height: 250px;
+    height: auto;
+    aspect-ratio: 16 / 10;
   }
 }
 

@@ -36,6 +36,9 @@ const SHAPES: Record<string, Shape> = {
   "project:clarity": { w: "min(900px, 70vw)", h: "auto", x: "22vw", y: "12vh", r: "10px" },
   "project:a2l": { w: "min(560px, 46vw)", h: "auto", x: "12vw", y: "9vh", r: "10px" },
   "project:blunder": { w: "min(900px, 74vw)", h: "auto", x: "calc(50vw - min(450px, 37vw))", y: "8vh", r: "26px" },
+  "project:ledger": { w: "min(960px, 78vw)", h: "auto", x: "16vw", y: "8vh", r: "10px" },
+  "project:council": { w: "min(920px, 74vw)", h: "auto", x: "8vw", y: "10vh", r: "10px 36px 10px 10px" },
+  "project:rentbook": { w: "min(940px, 76vw)", h: "auto", x: "18vw", y: "9vh", r: "22px" },
   "project:genestate": { w: "min(1000px, 80vw)", h: "auto", x: "10vw", y: "9vh", r: "10px" },
   "project:outreach": { w: "min(540px, 46vw)", h: "auto", x: "48vw", y: "15vh", r: "10px 44px 10px 10px" },
 };
@@ -178,8 +181,8 @@ function Body({ id, push, pop }: { id: CardId; push: Push; pop: () => void }) {
 
 /* ───────────── Projects ───────────── */
 
-/** How many of the sheet's 12 columns each tile takes: two leads, then a row of three. */
-const SPANS = [7, 5, 4, 4, 4];
+/** How many of the sheet's 12 columns each tile takes: two leads, then rows of three. */
+const SPANS = [7, 5, 4, 4, 4, 4, 4, 4];
 
 function ProjectsCard({ push }: { push: Push }) {
   const [view, setView] = useState<"grid" | "list">("grid");
